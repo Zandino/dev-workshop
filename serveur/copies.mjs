@@ -151,7 +151,9 @@ export async function supprimerCopie(copie, { forcer = false } = {}) {
   if (!copieDuChemin(copie.chemin)) throw new Error('copie_absente');
   const e = await etatCopie(copie);
   if (e.existe && e.modifies && !forcer) throw new Error('copie_non_enregistree');
-  if (e.existe) await git(copie.projet, ['worktree', 'remove', ...(forcer ? ['--force'] : []), copie.chemin]);
+  // Sans travail à elle, la copie ne contient que ce qu'on y a mis (lien node_modules, que « node_modules/ » du
+  // .gitignore n'ignore pas car c'est un lien, et fichiers .env) : Git les compte comme non suivis et refuserait.
+  if (e.existe) await git(copie.projet, ['worktree', 'remove', ...(forcer || !e.modifies ? ['--force'] : []), copie.chemin]);
   else await git(copie.projet, ['worktree', 'prune']).catch(() => {});
   // Branche déjà fusionnée : plus utile ; sinon on la garde (le travail n'est pas perdu).
   const fusionnee = await git(copie.projet, ['branch', '--merged', copie.principale || 'HEAD', '--list', copie.branche]).catch(() => '');

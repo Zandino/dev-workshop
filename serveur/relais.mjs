@@ -5,6 +5,7 @@ import { tousLesComptes } from './comptes.mjs';
 import { etatDuCompte, fournisseurDe } from './fournisseurs/index.mjs';
 import { estLimite } from './fournisseurs/claude-normaliser.mjs';
 import { consigneDeProjet } from './projets.mjs';
+import { consigneMethode } from './consigne-methode.mjs';
 import { connecteursPour } from './connecteurs.mjs';
 import { outilsPour } from './outils-discussions.mjs';
 import { ligneDeMessage } from './entre-discussions.mjs';
@@ -121,7 +122,7 @@ export function piloteAvecRelais({ s, compte, dossier, modele, mode, reprise, ef
       modele: premier ? modele : undefined,
       reprise: premier ? reprise : undefined,
       effort: premier ? effort : undefined,
-      consigne: [consigneDeProjet(dossier), consigneMemoire(s.id), consigneEnPlus].filter(Boolean).join('\n\n'),
+      consigne: [consigneDeProjet(dossier), consigneMethode(dossier), consigneMemoire(s.id), consigneEnPlus].filter(Boolean).join('\n\n'),
       connecteurs: connecteursPour(c),
       outilsDw: outilsPour(c, { session: s.id }),
     }, recevoir);

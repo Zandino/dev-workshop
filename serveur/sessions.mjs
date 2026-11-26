@@ -15,6 +15,8 @@ import { brancherDiscussions, suivreEvenement, fermetureDe, oublierDemandes, rem
 import { oublierJetons } from './outils-discussions.mjs';
 import { brancherMemoire, lireMemoire, deplacerMemoire, oublierDemandesMemoire } from './memoire-discussion.mjs';
 import { arreterEnvironnement } from './environnements.mjs';
+import { suivreVerification } from './verification.mjs';
+import { surveillerPr } from './suivi-pr.mjs';
 
 const MAX_JOURNAL = 4000;
 const MAX_SESSIONS = 8;
@@ -171,6 +173,7 @@ async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, rep
       s.prefixeMemoire = null;
     }
     suivreEvenement(s, e); // messages entre discussions (entre-discussions.mjs)
+    suivreVerification(s, e); // vérification en fin de tour (verification.mjs)
     if (e.t === 'etat') Object.assign(s.etat, { ...e, t: undefined });
     if (e.t === 'pret') Object.assign(s.etat, { sessionId: e.sessionId || s.etat.sessionId, mode: e.mode });
     // Le Claude du serveur : sa propre session devient l'origine de la discussion, une clé qui ne bouge plus (ordre
@@ -363,6 +366,8 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
 
 // Les outils des IA entre discussions voient les sessions ouvertes par ici.
 brancherDiscussions({ session: (id) => sessions.get(id) || null, toutes: () => [...sessions.values()], projetDe, equipeDe });
+// PR des discussions qui ont une copie de travail : retours et essais de CI suivis (suivi-pr.mjs).
+surveillerPr(() => [...sessions.values()]);
 brancherMemoire({ session: (id) => sessions.get(id) || naissantes.get(id) || null });
 
 /** Nouveau titre d'une discussion ouverte (déjà vérifié par l'appelant) : barre, alertes et sauvegarde suivent. */

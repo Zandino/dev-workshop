@@ -6,7 +6,25 @@ import { resoudreProjet, RACINE_PROJETS } from './securite.mjs';
 import { vueMethode, enregistrerServeur, enregistrerProjet, methodeDuDossier, commandesDuDossier, lireProjet } from './methode.mjs';
 import { detecterCommande, demarrerEnvironnement, arreterEnvironnement, environnementDe } from './environnements.mjs';
 import { creerCopie, decrireCopie, copieDuChemin, etatCopie, ramenerCopie, supprimerCopie, copiesDuProjet, DOSSIER_COPIES } from './copies.mjs';
-import { session, fermerSession, occupantsDu, diffuser } from './sessions.mjs';
+import { session, fermerSession, occupantsDu, diffuser, ouvrirSession } from './sessions.mjs';
+import { lancerGh } from './suivi-pr.mjs';
+import { compte } from './comptes.mjs';
+import { envoyerAvecMemoire } from './memoire-discussion.mjs';
+import { methodeDe } from './methode.mjs';
+
+const gh = async (dossier, args) => JSON.parse((await lancerGh(dossier, args)).stdout || 'null');
+
+/** Premier message d'une discussion ouverte pour un ticket : le ticket, et la façon de le mener jusqu'à la PR. */
+function consigneTicket(t, copie) {
+  const corps = String(t.body || '').trim().slice(0, 6000);
+  const commentaires = (t.comments || []).slice(-10).map((c) => `- ${c.author?.login || '?'} : ${String(c.body || '').trim().slice(0, 800)}`).join('\n');
+  return [
+    `Traite le ticket GitHub #${t.number} : « ${t.title} » (${t.url}).`,
+    corps ? `\nDescription :\n${corps}` : '',
+    commentaires ? `\nDerniers commentaires :\n${commentaires}` : '',
+    `\nTu travailles dans ta propre copie du projet (branche « ${copie.branche} »). Reproduis le problème si c'est possible, corrige-le, vérifie, et enregistre ton travail par des commits. Quand c'est prêt, propose de pousser la branche et d'ouvrir une PR qui référence le ticket (« Fixes #${t.number} ») : demande l'accord avant de pousser. Si le ticket n'est pas clair, pose la question au lieu de deviner.`,
+  ].filter(Boolean).join('\n');
+}
 
 const nomProjet = (dossier) => path.relative(RACINE_PROJETS, dossier).split(path.sep)[0];
 
@@ -60,7 +78,7 @@ export async function copieDeReprise(dossierProjet, nom) {
 /** Ce que le fil montre à l'ouverture d'une discussion dans une copie : où elle travaille, et d'où elle part. */
 export const infoCopie = (copie) => ({ t: 'info', code: 'copie', branche: copie.branche, base: copie.base || '?', principale: copie.principale || '?', dossier: path.relative(RACINE_PROJETS, copie.chemin) });
 
-export function ordresMethode(envoyer) {
+export function ordresMethode(envoyer, general = () => {}) {
   const vue = (projet) => envoyer({ t: 'methode', ...vueMethode(projet || null) });
   const copieDe = (id) => {
     const s = session(id);
@@ -127,6 +145,52 @@ export function ordresMethode(envoyer) {
         fermerSession(s.id);
         const r = await supprimerCopie(copie, { forcer: m.forcer === true });
         envoyer({ t: 'copie_supprimee', session: s.id, branche: copie.branche, brancheGardee: r.brancheGardee });
+      },
+
+      // Tickets GitHub ouverts du projet (outil gh du serveur), pour en traiter quelques-uns d'un coup.
+      async tickets_lister(m) {
+        const nom = String(m.projet || '');
+        const dossier = resoudreProjet(nom);
+        let liste;
+        try {
+          liste = await gh(dossier, ['issue', 'list', '--state', 'open', '--limit', '30', '--json', 'number,title,url,labels,createdAt']);
+        } catch {
+          throw new Error('tickets_indisponibles');
+        }
+        envoyer({ t: 'tickets', projet: nom, nombre: methodeDe(nom).tickets, liste: (liste || []).map((x) => ({ numero: x.number, titre: x.title, url: x.url, etiquettes: (x.labels || []).map((l) => l.name) })) });
+      },
+
+      // Une discussion par ticket choisi, chacune dans sa propre copie de travail (même si la méthode dit « jamais » :
+      // plusieurs IA en même temps dans le même dossier se marcheraient dessus). Ouvertes une à une : la mémoire du
+      // serveur borne leur nombre ; celles qui n'ont pas pu s'ouvrir sont dites.
+      async tickets_traiter(m) {
+        const nom = String(m.projet || '');
+        const dossier = resoudreProjet(nom);
+        const max = methodeDe(nom).tickets;
+        const numeros = [...new Set((Array.isArray(m.numeros) ? m.numeros : []).map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, max);
+        if (!numeros.length) throw new Error('aucun_ticket');
+        const c = compte(String(m.compte || 'defaut'));
+        if (c.type === 'api') throw new Error('tickets_sans_outils');
+        const ouverts = [];
+        const echecs = [];
+        for (const numero of numeros) {
+          let copie = null;
+          try {
+            const t = await gh(dossier, ['issue', 'view', String(numero), '--json', 'number,title,body,url,comments']);
+            copie = await creerCopie(dossier, `ticket-${numero}`);
+            if (!copie) throw new Error('tickets_sans_git');
+            const s = await ouvrirSession({ compte: c, dossier: copie.chemin, copie, titre: `#${numero} ${t.title}`.slice(0, 80), modele: typeof m.modele === 'string' && m.modele ? m.modele.slice(0, 120) : undefined, mode: 'default' });
+            s.emettre(infoCopie(copie));
+            envoyerAvecMemoire(s, consigneTicket(t, copie));
+            ouverts.push({ numero, session: s.id });
+          } catch (e) {
+            if (copie) await supprimerCopie(copie).catch(() => {});
+            echecs.push({ numero, code: /^[a-z_]{3,40}$/.test(e?.message || '') ? e.message : 'echec' });
+            if (['memoire_insuffisante', 'trop_de_sessions'].includes(e?.message)) break;
+          }
+        }
+        envoyer({ t: 'tickets_ouverts', projet: nom, ouverts, echecs });
+        general();
       },
 
       // Copies présentes dans un projet (réglages du projet) : de quoi faire le ménage.

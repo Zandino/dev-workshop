@@ -255,7 +255,7 @@ export function brancher(ws, jeton) {
   const voix = { ordres: ordresVoix(envoyer) }; // voix naturelles de l'équipe en direct (voix.mjs)
   const terminaux = ordresTerminaux(envoyer); // terminaux du serveur, panneau sous la saisie (terminaux.mjs)
   const fichiersCites = ordresFichier(envoyer); // fichiers cités par les IA, ouverts dans l'aperçu (ouvrir-fichier.mjs)
-  const methode = ordresMethode(envoyer); // méthode de travail : réglages, copies, environnements (ordres-methode.mjs)
+  const methode = ordresMethode(envoyer, () => envoyer(etatGeneral())); // méthode de travail (ordres-methode.mjs)
   for (const lot of [projetsEtFichiers, dictee, voix, terminaux, fichiersCites, methode]) {
     for (const [nom, f] of Object.entries(lot.ordres)) if (!Object.hasOwn(ordres, nom)) ordres[nom] = f;
   }

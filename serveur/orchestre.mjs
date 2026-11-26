@@ -9,6 +9,7 @@ import * as claude from './fournisseurs/claude.mjs';
 import { listerComptes, compte as compteDe } from './comptes.mjs';
 import { assezPour, REGLE_MEMOIRE } from './memoire.mjs';
 import { consigneDeProjet } from './projets.mjs';
+import { consigneMethode } from './consigne-methode.mjs';
 import { connecteursPour } from './connecteurs.mjs';
 import { outilsPour } from './outils-discussions.mjs';
 import { estLimite } from './fournisseurs/claude-normaliser.mjs';
@@ -124,7 +125,7 @@ export function ouvrirOrchestre({ session, compte, dossier, modele, mode, effort
         modele: modeleSous || undefined,
         dossier,
         mode,
-        consigne: [consigneDeProjet(dossier), consigneSousAgent(role)].filter(Boolean).join('\n\n'),
+        consigne: [consigneDeProjet(dossier), consigneMethode(dossier, { verifiee: false }), consigneSousAgent(role)].filter(Boolean).join('\n\n'),
         connecteurs: connecteursPour(c),
         interne: true, // sa session Claude Code n'est pas une discussion à part (sessions-internes.mjs)
       }, recevoir);
@@ -167,7 +168,7 @@ export function ouvrirOrchestre({ session, compte, dossier, modele, mode, effort
       dossier,
       modele,
       mode,
-      consigne: [consigneDeProjet(dossier), consigneMemoire(session), consigneCheffe(), consigneEnPlus].filter(Boolean).join('\n\n'),
+      consigne: [consigneDeProjet(dossier), consigneMethode(dossier, { cheffe: true, verifiee: false }), consigneMemoire(session), consigneCheffe(), consigneEnPlus].filter(Boolean).join('\n\n'),
       reprise: premiere ? reprise : undefined, // session Claude Code reprise : la cheffe garde tout son contexte
       connecteurs: connecteursPour(c),
       outilsDw: outilsPour(c, { session }), // la cheffe seule : ses sous-agents n'écrivent pas aux autres discussions
