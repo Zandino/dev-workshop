@@ -14,6 +14,7 @@ import { servirMcp } from './mcp-http.mjs';
 import { servirSkin } from './skins.mjs';
 import { purgerSessions } from './corbeille-sessions.mjs';
 import { fermerTerminaux } from './terminaux.mjs';
+import { servirEnvironnement, relayerMiseANiveau, arreterTous } from './environnements.mjs';
 
 // La corbeille garde un projet 30 jours : on la passe en revue au démarrage, puis toutes les 6 heures.
 function revoirCorbeille() {
@@ -60,6 +61,9 @@ const serveur = http.createServer((req, res) => {
     res.writeHead(code, { ...EN_TETES_SECURITE, 'Content-Type': 'text/plain; charset=utf-8' });
     res.end(texte);
   };
+  // Environnement d'essai (e-<ticket>.localhost) : tout est relayé à son serveur de développement, rien de Dev
+  // Workshop n'y est servi (ni l'écran, ni /ws, ni /mcp). Voir environnements.mjs.
+  if (servirEnvironnement(req, res)) return;
   if (!hoteAutorise(req.headers.host)) return repondre(421, 'Hôte refusé');
   let chemin;
   try {
@@ -84,6 +88,7 @@ const serveur = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 serveur.on('upgrade', (req, socket, tete) => {
+  if (relayerMiseANiveau(req, socket, tete)) return; // rechargement à chaud d'un environnement d'essai
   const ok =
     req.url === '/ws' && hoteAutorise(req.headers.host) && origineAutorisee(req.headers.origin, req.headers.host);
   if (!ok) {
@@ -106,6 +111,7 @@ serveur.listen(PORT, HOTE, () => {
 function arreter() {
   fermerTout();
   fermerTerminaux();
+  arreterTous();
   annulerToutes();
   serveur.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 1500).unref();

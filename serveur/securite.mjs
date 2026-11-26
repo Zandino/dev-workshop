@@ -77,7 +77,7 @@ export function resoudreProjet(demande) {
 export const EN_TETES_SECURITE = {
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-    "connect-src 'self' ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "connect-src 'self' ws://localhost:* ws://127.0.0.1:*; frame-src 'self' http://*.localhost:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',

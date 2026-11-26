@@ -33,7 +33,11 @@ export function ordresSessions(envoyer, general, corbeille, attacher) {
       const d = chargerInterrompue(String(m.id || ''));
       resoudreProjet(nomProjet(d.dossier));
       const vues = listerComptes();
-      const commun = { dossier: d.dossier, titre: d.titre, mode: d.etat?.mode || 'default', effort: d.etat?.effort, equipeChangee: d.equipeChangee, origine: d.origine || d.etat?.sessionId || undefined, cleMemoire: d.cleMemoire || undefined };
+      // Copie de travail effacée depuis (copies.mjs) : la discussion repart dans le projet, avec son historique ; la
+      // session Claude Code, rangée sous le dossier de la copie, ne se reprend alors pas telle quelle.
+      const copieAbsente = Boolean(d.copie) && !existsSync(d.copie.chemin);
+      if (copieAbsente) d.dossier = d.copie.projet;
+      const commun = { dossier: d.dossier, copie: copieAbsente ? null : d.copie || null, titre: d.titre, mode: d.etat?.mode || 'default', effort: d.etat?.effort, equipeChangee: d.equipeChangee, origine: d.origine || d.etat?.sessionId || undefined, cleMemoire: d.cleMemoire || undefined };
       const histoire = consigneRelais('', d.journal, 'redemarrage');
       // Un compte supprimé depuis (vécu le 21/11/2026 : un compte Gemini refait sous un autre nom) ne doit pas
       // empêcher la reprise : son IA quitte l'équipe, le fil le dit ; seule, l'IA restante continue la discussion.
@@ -51,7 +55,7 @@ export function ordresSessions(envoyer, general, corbeille, attacher) {
         const c = existe(d.compte) ? compte(d.compte) : compte('defaut');
         if (!existe(d.compte)) partis.push(d.compte);
         // Après un changement d'équipe, la session Claude Code ne porte que la suite : on repart du journal.
-        const reprise = c.defaut && d.etat?.sessionId && !d.equipeChangee ? d.etat.sessionId : undefined;
+        const reprise = c.defaut && d.etat?.sessionId && !d.equipeChangee && !copieAbsente ? d.etat.sessionId : undefined;
         s = await ouvrirSession({
           ...commun, compte: c, modele: d.etat?.modele, orchestre: d.orchestre, reprise,
           // Claude seul repris : son historique se relit dans sa session ; l'orchestre garde le journal à l'écran.
@@ -60,6 +64,7 @@ export function ordresSessions(envoyer, general, corbeille, attacher) {
         });
       }
       if (partis.length) s.emettre({ t: 'info', code: 'comptes_supprimes', qui: partis.join(', ') });
+      if (copieAbsente) s.emettre({ t: 'info', code: 'copie_absente', branche: d.copie.branche });
       oublierSession(d.id);
       attacher(s.id);
       general();

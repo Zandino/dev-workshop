@@ -14,6 +14,7 @@ import { libererDictee } from './dictee.mjs';
 import { brancherDiscussions, suivreEvenement, fermetureDe, oublierDemandes, remettreTours } from './entre-discussions.mjs';
 import { oublierJetons } from './outils-discussions.mjs';
 import { brancherMemoire, lireMemoire, deplacerMemoire, oublierDemandesMemoire } from './memoire-discussion.mjs';
+import { arreterEnvironnement } from './environnements.mjs';
 
 const MAX_JOURNAL = 4000;
 const MAX_SESSIONS = 8;
@@ -51,7 +52,9 @@ surveillerMemoire((m) => {
 /** Sessions sauvegardées qui ne tournent plus (serveur redémarré entre-temps). */
 export const interrompues = () => listerInterrompues(new Set(sessions.keys()));
 
-const projetDe = (s) => path.relative(RACINE_PROJETS, s.dossier) || '.';
+// Le projet est le premier dossier sous la racine : une discussion dans une copie de travail (<projet>/.worktrees/…)
+// reste rangée sous son projet.
+const projetDe = (s) => path.relative(RACINE_PROJETS, s.dossier).split(path.sep)[0] || '.';
 
 function resume(s) {
   return {
@@ -66,6 +69,7 @@ function resume(s) {
     attente: s.attente.size > 0,
     nonLu: s.nonLu || null, // 'fini' ou 'echec' : tour terminé pendant que personne ne regardait (veille.mjs)
     origine: s.origine || null,
+    copie: s.copie ? { branche: s.copie.branche, base: s.copie.base, principale: s.copie.principale || null } : null,
     equipe: s.participantsComplets, // à plusieurs : comptes, modèles et noms, pour modifier l'équipe à l'écran
     echanges: s.echanges || null,
     creeLe: s.creeLe,
@@ -73,6 +77,11 @@ function resume(s) {
 }
 
 const rejouer = (s, absentDepuis) => ({ t: 'rejouer', session: s.id, resume: resume(s), etat: s.etat, evenements: s.journal, absentDepuis });
+
+/** Envoie `e` aux écrans qui suivent `s`, sans l'écrire dans son journal (état d'un environnement d'essai…). */
+export function diffuser(s, e) {
+  for (const envoyer of s.abonnes) envoyer({ ...e, session: s.id });
+}
 
 /** Les écrans qui suivent `s` la reçoivent de nouveau en entier (équipe ou projet changé). */
 export function rejouerAuxAbonnes(s) {
@@ -90,6 +99,9 @@ export function emetteurDe(s) {
 export function listerVivantes() {
   return [...sessions.values()].filter((s) => !s.etat.ferme).map(resume);
 }
+
+/** Discussions ouvertes, avec outils, qui travaillent dans ce dossier même (pas dans une copie) : voir copies.mjs. */
+export const occupantsDu = (dossier) => [...sessions.values(), ...naissantes.values()].filter((s) => !s.etat.ferme && s.avecOutils && path.resolve(s.dossier) === path.resolve(dossier)).length;
 
 // Reprises en cours d'ouverture, par session Claude Code reprise (voir ouvrirSession).
 const reprisesEnCours = new Map();
@@ -116,7 +128,7 @@ export async function ouvrirSession(options) {
   }
 }
 
-async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, reprise, titre, echanges, orchestre, effort, journalInitial, consigneReprise, equipeChangee, origine, cleMemoire }) {
+async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, reprise, titre, echanges, orchestre, effort, journalInitial, consigneReprise, equipeChangee, origine, cleMemoire, copie }) {
   if (listerVivantes().length >= MAX_SESSIONS) throw new Error('trop_de_sessions');
   const salon = Array.isArray(participants) && participants.length > 1;
   const pilotes = listerVivantes().reduce((n, x) => n + (x.participants?.length || 1), 0);
@@ -146,6 +158,8 @@ async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, rep
     origine: origine || reprise || null,
     // Clé de sa mémoire (memoire-discussion.mjs) : gardée à travers redémarrages, changements d'équipe, rangements.
     cleMemoire: cleMemoire || origine || reprise || id,
+    // Copie de travail Git de la discussion (copies.mjs) : { chemin, branche, base, principale, projet } ou null.
+    copie: copie || null,
   };
   s.memoireVue = lireMemoire(s.cleMemoire).version; // ses IA démarrent avec cette version en consigne
 
@@ -322,6 +336,7 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
 
   s.pilote = pilote;
   s.dossier = dossier;
+  if (ailleurs) s.copie = null; // rangée dans un autre projet : elle n'y travaille plus dans sa copie
   Object.assign(s.etat, { sessionId: memeClaude ? sessionId : null, modele: equipe.modele || 'default' });
   if (salon) {
     Object.assign(s, {
@@ -369,6 +384,7 @@ export function fermerSession(id, { oublier = true } = {}) {
   fermetureDe(s); // les discussions qui attendaient sa réponse sont prévenues
   oublierDemandesMemoire(id);
   oublierJetons(id);
+  arreterEnvironnement(id); // son serveur de développement ne sert plus à personne (environnements.mjs)
   if (oublier) oublierSession(id);
   signaler();
 }
