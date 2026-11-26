@@ -4,6 +4,7 @@
 // par compte JetBrains renvoie vers une adresse locale du serveur (localhost), que le navigateur de la personne ne
 // joint pas. Junie n'est pas un paquet du projet : le paquet npm suit avec des mois de retard et ne fait rien sous
 // Windows ; on se sert de celui qu'a posé l'installateur officiel (PATH, sinon ~/.local/bin).
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -95,9 +96,21 @@ const FICHE = {
   modes: { default: 'default', plan: 'plan' },
 };
 
+/**
+ * Résultat de la vérification par empreinte du jeton (jamais le jeton lui-même) : la vérification envoie un message
+ * (facturé avec un bon jeton), alors que l'état des comptes est demandé à chaque ouverture du panneau « Comptes » et
+ * par le relais. Un jeton déjà jugé n'est donc plus éprouvé ; un nouveau jeton l'est. La mémoire part au redémarrage.
+ */
+const juges = new Map();
+const empreinte = (cle) => createHash('sha256').update(cle).digest('hex');
+
 export async function etatCompte(compte) {
   const absent = FICHE.sansConnexion(compte);
   if (absent) return { connecte: false, adresse: null, organisation: null, abonnement: null, motif: absent };
-  return etatAcp(FICHE, compte);
+  const e = empreinte(cleDe(compte.id));
+  if (juges.has(e)) return juges.get(e);
+  const r = await etatAcp(FICHE, compte);
+  if (!r.injoignable && (r.connecte || r.motif === REFUS)) juges.set(e, r);
+  return r;
 }
 export const ouvrir = (options, emettre) => ouvrirAcp(FICHE, options, emettre);

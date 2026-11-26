@@ -68,6 +68,9 @@ e = await junie.etatCompte(c);
 noter('bon jeton : connecté', e.connecte === true, JSON.stringify(e));
 // L'annulation qui suit n'a pas toujours le temps d'arriver : l'outil est arrêté juste après, ce qui coupe aussi le message.
 noter('vérification : un message d’essai court a été envoyé', journal().some((x) => x.recu === 'session/prompt' && x.params.texte === 'Réponds seulement : ok'));
+const envoisAvant = journal().filter((x) => x.recu === 'session/prompt').length;
+e = await junie.etatCompte(c);
+noter('jeton déjà jugé : pas de nouveau message d’essai (panneau rouvert)', e.connecte && journal().filter((x) => x.recu === 'session/prompt').length === envoisAvant);
 noter('listerComptes : longueur du jeton seulement', listerComptes().find((x) => x.id === id).cle === 'bon-jeton-essai'.length);
 
 const lance = journal().filter((x) => x.lancement).at(-1)?.lancement;
