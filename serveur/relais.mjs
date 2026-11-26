@@ -10,7 +10,7 @@ import { outilsPour } from './outils-discussions.mjs';
 import { ligneDeMessage } from './entre-discussions.mjs';
 import { consigneMemoire } from './memoire-discussion.mjs';
 
-const ORDRE = { claude: 0, codex: 1, copilot: 1, gemini: 2, qwen: 3, api: 4 };
+const ORDRE = { claude: 0, codex: 1, copilot: 1, junie: 1, gemini: 2, qwen: 3, api: 4 };
 const MAX_HISTOIRE = 20_000;
 /**
  * Limite d'utilisation atteinte sans heure de remise à zéro connue (Claude la donne, pas toujours les autres) : pas

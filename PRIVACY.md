@@ -24,7 +24,7 @@ sent to the Dev Workshop authors.
 ## Server (`serveur/`)
 
 The server runs on your own machine. It sends your messages, and the files you attach or let an AI read, only to the
-AI services whose accounts or keys you connect (Anthropic, OpenAI, Google, GitHub, or the API address you enter), and
+AI services whose accounts or keys you connect (Anthropic, OpenAI, Google, GitHub, JetBrains, or the API address you enter), and
 it starts only the connectors (MCP servers) you add. Each of those services has its own privacy policy. Starting a
 connector with `npx` downloads its package from the npm registry.
 
@@ -75,7 +75,7 @@ n'est envoyé à ses auteurs.
 ### Serveur (`serveur/`)
 
 Le serveur tourne sur ta machine. Il envoie tes messages, et les fichiers joints ou lus par une IA, aux seuls services
-d'IA dont tu branches le compte ou la clé (Anthropic, OpenAI, Google, GitHub, ou l'adresse d'API que tu indiques), et
+d'IA dont tu branches le compte ou la clé (Anthropic, OpenAI, Google, GitHub, JetBrains, ou l'adresse d'API que tu indiques), et
 ne démarre que les connecteurs (serveurs MCP) que tu ajoutes. Chacun a sa propre politique de confidentialité. Démarrer
 un connecteur avec `npx` télécharge son paquet depuis le registre npm.
 

@@ -6,8 +6,8 @@ import { t } from './i18n.js';
 import { dire } from './canal.js';
 import { pastilleLogo } from './logos.js';
 
-const SERVICES = [['claude', 'Claude (Anthropic)'], ['codex', 'ChatGPT (OpenAI Codex)'], ['gemini', 'Gemini (Google)'], ['copilot', 'GitHub Copilot (compte GitHub)']];
-const NOM_TYPE = { claude: 'Claude Code', codex: 'OpenAI Codex', gemini: 'Gemini CLI', copilot: 'Copilot CLI', qwen: 'Agent (Qwen Code)', api: null };
+const SERVICES = [['claude', 'Claude (Anthropic)'], ['codex', 'ChatGPT (OpenAI Codex)'], ['gemini', 'Gemini (Google)'], ['copilot', 'GitHub Copilot (compte GitHub)'], ['junie', 'Junie (JetBrains, jeton)']];
+const NOM_TYPE = { claude: 'Claude Code', codex: 'OpenAI Codex', gemini: 'Gemini CLI', copilot: 'Copilot CLI', junie: 'Junie CLI', qwen: 'Agent (Qwen Code)', api: null };
 
 /** Adresses de départ des serveurs compatibles OpenAI les plus courants (modifiables). */
 const ADRESSES = [
@@ -24,10 +24,10 @@ const ADRESSES = [
 
 /**
  * Clé enregistrée pour un compte : Gemini (clé d'API AI Studio, la connexion Google personnelle étant fermée)
- * ou Copilot (jeton GitHub, à la place de `copilot login`).
+ * Copilot (jeton GitHub, à la place de `copilot login`) ou Junie (jeton Junie, seule connexion possible d'ici).
  */
 function formulaireCleGemini(c) {
-  const cle = h('input', { type: 'password', autocomplete: 'off', placeholder: t(c.type === 'copilot' ? 'copilot_cle_champ' : 'gemini_cle_champ') });
+  const cle = h('input', { type: 'password', autocomplete: 'off', placeholder: t({ copilot: 'copilot_cle_champ', junie: 'junie_cle_champ' }[c.type] || 'gemini_cle_champ') });
   return h('form.rangee', { onsubmit: (e) => {
     e.preventDefault();
     if (!cle.value.trim()) return;
@@ -150,7 +150,8 @@ function carte(c) {
     // Gemini : pas de « Se connecter ». La connexion Google aboutit, mais Google refuse ensuite Gemini CLI pour un
     // compte personnel (« This client is no longer supported for Gemini Code Assist », relevé le 21/11/2026) :
     // le bouton menait à une impasse. Seule la clé d'API marche ; le lien mène à la page qui la crée.
-    const sansBouton = c.type === 'gemini' || (c.type === 'copilot' && c.cle);
+    // Junie : la connexion par compte JetBrains renvoie vers une adresse locale du serveur, injoignable d'ici.
+    const sansBouton = c.type === 'gemini' || c.type === 'junie' || (c.type === 'copilot' && c.cle);
     detail.push(h('div.rangee', {}, etatConnexion(c), sansBouton ? null : seConnecter), blocConnexion(c));
     if (c.type === 'gemini') {
       detail.push(
@@ -159,6 +160,12 @@ function carte(c) {
       );
     }
     if (c.type === 'copilot') detail.push(h('p.aide', {}, t('copilot_cle_aide')), formulaireCleGemini(c));
+    if (c.type === 'junie') {
+      detail.push(
+        h('p.aide', {}, t('junie_cle_aide'), ' ', h('a', { href: 'https://junie.jetbrains.com/cli', target: '_blank', rel: 'noopener noreferrer' }, t('junie_creer_cle'))),
+        formulaireCleGemini(c),
+      );
+    }
     if (c.type !== 'claude') detail.push(h('p.aide', {}, t('jamais_essaye')));
   }
   const retirer = c.defaut ? null : h('button.discret', { type: 'button', onclick: () => confirm(t('supprimer_compte', { nom: c.nom })) && dire({ t: 'supprimer_compte', id: c.id }) }, t('supprimer'));

@@ -98,6 +98,7 @@ fournisseur s'ouvre dans le navigateur, et l'outil officiel range la connexion d
 | Claude (autres comptes) | Claude Code, `CLAUDE_CONFIG_DIR` | lien, puis code à coller | lien essayé, connexion complète non |
 | ChatGPT | `codex app-server`, `CODEX_HOME` | lien + code à saisir sur la page | lien essayé, aucun tour réel |
 | Gemini | `gemini --acp`, `GEMINI_CLI_HOME` | lien, puis code à coller | lien essayé, aucun tour réel |
+| Junie (JetBrains) | `junie --acp=true`, `JUNIE_HOME` | jeton Junie (junie.jetbrains.com/cli) | protocole essayé, aucun tour réel |
 
 Ces trois outils **agissent** (fichiers, commandes). Par défaut (mode manuel), chaque action revient à l'écran pour
 accord. Le mode se choisit session par session : manuel, automatique (Claude : un classifieur valide et ne demande
@@ -419,6 +420,12 @@ déclarer dans `serveur/fournisseurs/index.mjs` sous un type de compte. Événem
 Codex et Gemini CLI sont installés avec le projet, en versions figées (`package.json`) : leurs adaptateurs lisent
 leurs protocoles, une montée de version se fait donc avec un essai.
 
+Junie (JetBrains) ne l'est pas : son paquet npm suit avec des mois de retard et ne fait rien sous Windows. On
+l'installe sur le serveur avec l'installateur officiel (`curl -fsSL https://junie.jetbrains.com/install.sh | bash`),
+qui le pose dans `~/.local/bin`. Il se connecte par un jeton Junie : la connexion par compte JetBrains renvoie vers une
+adresse locale du serveur, injoignable depuis le navigateur. Ses réglages (modèle, mode normal ou plan) passent par
+les `configOptions` du protocole ACP ; il n'a pas de mode « tout autoriser » par ce protocole.
+
 ## Limites connues (v0.7)
 
 - les discussions enregistrées, leur reprise et « Ranger » ne concernent que le compte Claude du serveur ;
@@ -428,7 +435,7 @@ leurs protocoles, une montée de version se fait donc avec un essai.
   écrits d'après leurs protocoles), une vraie API ou un vrai LM Studio ; le bac à sable de Codex démarre
   bien dans ce conteneur (essai d'écriture bloquée), mais n'a pas été vu sur un vrai tour ;
 - Codex : le mode (normal ou plan, en lecture seule) se choisit à l'ouverture de la session ;
-- une session Codex ou Gemini envoie chez OpenAI ou Google ce que l'outil lit dans le projet : à réserver aux
+- une session Codex, Gemini ou Junie envoie chez OpenAI, Google ou JetBrains ce que l'outil lit dans le projet : à réserver aux
   projets où c'est acceptable ;
 - LM Studio : l'adresse `localhost` désigne le serveur ; pour un LM Studio sur un poste, donner l'adresse du poste
   et activer son écoute réseau ;
@@ -455,12 +462,13 @@ chez leur éditeur :
 | Claude Agent SDK et Claude Code (Anthropic) | conditions commerciales d'Anthropic, non libre |
 | Codex (OpenAI) | Apache 2.0 |
 | Gemini CLI (Google) | Apache 2.0 |
+| Junie (JetBrains), installé à part | conditions de JetBrains, non libre |
 | ws, marked, jsdom | MIT |
 | xterm.js, @lydell/node-pty (terminaux du serveur) | MIT |
 | DOMPurify | MPL 2.0 ou Apache 2.0 |
 | Dictée, installée à la demande : Transformers.js / ONNX Runtime / modèles Whisper | Apache 2.0 / MIT / MIT |
 
-Dev Workshop n'est affilié ni à Anthropic, ni à OpenAI, ni à Google. Les noms de leurs produits leur appartiennent.
+Dev Workshop n'est affilié ni à Anthropic, ni à OpenAI, ni à Google, ni à JetBrains. Les noms de leurs produits leur appartiennent.
 
 ## Code signing policy (politique de signature)
 

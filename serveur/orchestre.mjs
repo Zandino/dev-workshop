@@ -24,6 +24,7 @@ const PROFILS = {
   codex: 'ChatGPT / Codex (outils : fichiers, commandes). Bon en développement, scripts, bases de données et SQL, tests. Laisse le modèle vide pour celui du compte.',
   gemini: 'Gemini (outils : fichiers, commandes). Bon pour lire beaucoup de fichiers d’un coup, les images et documents visuels. Un modèle « flash » est économique, « pro » est plus fort ; laisse vide si tu ne connais pas l’identifiant exact.',
   copilot: 'GitHub Copilot (outils : fichiers, commandes ; modèles de plusieurs fournisseurs selon l’abonnement). Bon en développement courant et sur ce qui touche à GitHub.',
+  junie: 'Junie (JetBrains ; outils : fichiers, commandes). Modèles : « mix.normal » = économique, « mix.hard » = fort, « mix.frontier » = le plus fort ; laisse vide pour celui du compte. Bon en développement courant.',
   qwen: 'Agent par clé (Qwen Code, outils : fichiers, commandes) branché sur le modèle indiqué. Souvent économique : bon pour du code simple, des scripts, des tâches répétitives.',
   api: 'IA par API, SANS outils : elle ne lit ni n’écrit aucun fichier. Utile pour un avis, une relecture ou une rédaction à partir du seul texte que tu lui donnes.',
 };

@@ -136,6 +136,7 @@ check contacts `github.com` and can be turned off at the bottom of the home wind
 | Claude (other accounts) | Claude Code, `CLAUDE_CONFIG_DIR` | link, then a code to paste | yes, with approval |
 | ChatGPT | `codex app-server`, `CODEX_HOME` | link and a code to enter on the page | yes, with approval |
 | Gemini | `gemini --acp`, `GEMINI_CLI_HOME` | link, then a code to paste | yes, with approval |
+| Junie (JetBrains) | `junie --acp=true`, `JUNIE_HOME` | Junie token (junie.jetbrains.com/cli); install Junie on the server with its official installer | yes, with approval |
 | LM Studio, Ollama, API | OpenAI-compatible HTTP | address, model, optional key | no, talks only |
 
 Each account has its own folder under the settings folder; the official tool writes its sign-in there. Dev Workshop
@@ -237,12 +238,13 @@ It drives tools that keep their own licence and terms, and each needs an account
 | Claude Agent SDK and Claude Code (Anthropic) | Anthropic's commercial terms, not free software |
 | Codex (OpenAI) | Apache 2.0 |
 | Gemini CLI (Google) | Apache 2.0 |
+| Junie (JetBrains), installed separately | JetBrains' terms, not free software |
 | ws, marked, jsdom | MIT |
 | xterm.js, @lydell/node-pty (server terminals) | MIT |
 | DOMPurify | MPL 2.0 or Apache 2.0 |
 | Dictation, installed on demand: Transformers.js / ONNX Runtime / Whisper models | Apache 2.0 / MIT / MIT |
 
-Dev Workshop is not affiliated with Anthropic, OpenAI or Google. Their product names belong to them.
+Dev Workshop is not affiliated with Anthropic, OpenAI, Google or JetBrains. Their product names belong to them.
 
 ## Code signing policy
 

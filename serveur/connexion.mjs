@@ -180,6 +180,9 @@ export async function deconnecterCompte(compte) {
     // Copilot n'a pas de commande de déconnexion : on retire son jeton et sa connexion GitHub en cache.
     oublierCle(compte.id);
     rmSync(path.join(compte.dossier, '.copilot'), { recursive: true, force: true });
+  } else if (compte.type === 'junie') {
+    // Junie : le jeton est la connexion ; son dossier (sessions, journaux) reste, comme celui d'un compte Claude.
+    oublierCle(compte.id);
   } else if (compte.type === 'qwen') oublierCle(compte.id);
   else throw new Error('connexion_refusee');
 }

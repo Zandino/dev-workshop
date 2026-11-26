@@ -40,6 +40,7 @@ const NATURES = {
   codex: 'Codex (OpenAI), agent qui lit, modifie et lance des commandes dans le projet',
   gemini: 'Gemini CLI (Google), agent qui lit, modifie et lance des commandes dans le projet',
   copilot: 'Copilot (GitHub), agent qui lit, modifie et lance des commandes dans le projet',
+  junie: 'Junie (JetBrains), agent qui lit, modifie et lance des commandes dans le projet',
   qwen: 'Qwen Code, agent qui lit, modifie et lance des commandes dans le projet',
   api: 'modèle par API, sans outils : il ne lit ni ne modifie aucun fichier, il conseille et rédige',
 };
