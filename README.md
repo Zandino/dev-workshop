@@ -77,6 +77,19 @@ Free software, built by the Deltinfo Studio team and published under the Apache 
   button saves it to your device. Allowed: the server's home folder and the projects root, never anything hidden
   (`.ssh`, `.config`, `.env`…) except `.devworkshop`. The AIs with tools also get `montrer_fichier`: asked to open or
   show a file, they open it in the preview of the screen showing their conversation.
+- **Working method** ("Méthode de travail" at the bottom of the sidebar, and a block in each project's settings),
+  with defaults that work as they are: a Git copy per conversation as soon as two of them work on a project
+  (`<project>/.worktrees/`, its own branch, `node_modules` linked, `.env` copied; bring the work back with a
+  `--no-ff` merge, or remove the copy); the project's dev server started for a conversation and shown in Dev Workshop
+  at `e-<ticket>.localhost` (its own origin, hot reload relayed); an end-of-turn check after a turn that changed
+  files (the test page in headless Chromium: JavaScript errors, console errors, failed requests, screenshot; at the
+  "full" level, also the test command you set), whose problems go back to the AI at most twice per request of yours;
+  project skills (`.claude/skills/`) given to every AI, and suggested when a problem may come back; the PR of a
+  copy's branch followed with `gh` (new comments, line comments, failing CI), reported or handed to the AI; GitHub
+  issues handed out, one conversation per issue, each in its own copy. A command only runs once you have seen and
+  accepted it; the repository's `.devworkshop/methode.json` can only make settings more cautious and never gives
+  commands; one check at a time on the server, memory-checked, and never a guessed `npm test`. See README.fr.md,
+  "Méthode de travail".
 - **French and English** interface, including the searchable `/` command palette.
 
 ## Run it

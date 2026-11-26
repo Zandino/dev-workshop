@@ -176,6 +176,56 @@ processus, sous un nom que Codex retire des commandes qu'il lance, jamais par `c
 passent sans demande d'accord ; le nom de leur serveur est tiré au hasard à chaque démarrage, pour qu'un dépôt ne
 puisse pas s'en faire passer. Qwen Code ne sait pas joindre cette adresse : il s'en passe.
 
+## Méthode de travail
+
+Plusieurs IA qui travaillent en même temps sur un projet, et qui vérifient elles-mêmes leur travail avant de te le
+rendre. Bouton « Méthode de travail » en bas de la barre (réglages du serveur), et bloc « Méthode de ce projet » dans
+les réglages d'un projet. Les défauts marchent sans rien régler :
+
+| Réglage | Défaut | Ce que ça fait |
+| --- | --- | --- |
+| Copie Git par discussion | dès qu'une autre discussion y travaille | la discussion travaille dans `<projet>/.worktrees/dw-<nom>-<id>`, sur sa branche `dw/<nom>-<id>`, partie du dernier commit ; `node_modules` relié, fichiers `.env` copiés |
+| Environnement d'essai | sur demande | le serveur de développement du projet, lancé dans le dossier de la discussion, sur un port libre, vu à l'adresse `http://e-<ticket>.localhost:<port>/` |
+| Vérification en fin de tour | légère (la page seulement) | après un tour qui a changé des fichiers : la page d'essai chargée dans Chromium sans écran (erreurs JavaScript, console, requêtes en échec, capture) ; au niveau « complet », aussi la commande d'essais réglée pour le projet |
+| Corrections automatiques | 2 par demande | les problèmes trouvés sont renvoyés à l'IA, au plus ce nombre de fois par message de la personne |
+| Preuves | captures | captures (et vidéo au choix) gardées dans `.devworkshop/preuves/` du dossier de la discussion, hors du suivi Git |
+| Compétences du projet | l'IA propose, tu valides | un problème corrigé qui risque de revenir devient `.claude/skills/<nom>/SKILL.md` dans le dépôt ; les compétences du projet sont données à toutes les IA |
+| Suivi des PR | prévenir | la PR de la branche d'une copie est regardée toutes les 5 min (`gh`) : nouveaux commentaires, commentaires de ligne, essais de CI en échec ; « l'IA traite les retours » les lui envoie (3 fois au plus par PR) |
+| Choix des modèles (orchestre) | économe | consigne de la cheffe d'orchestre |
+| Environnements en même temps | 2 | arrêt après 30 min sans visite |
+| Tickets d'un coup | 3 | « Traiter des tickets… » (réglages du projet) : une discussion par ticket GitHub choisi, chacune dans sa propre copie, le ticket en premier message |
+
+La discussion affichée montre un bandeau : sa copie (branche, état, « Ramener dans main », « Supprimer la copie ») et
+son environnement d'essai (« Afficher » dans Dev Workshop, « Ouvrir dans le navigateur », journal, arrêt). Ramener =
+fusion `--no-ff` de la branche dans la branche de départ, refusée si la copie a du travail non enregistré, si le
+dossier du projet n'est pas propre ou a changé de branche ; en cas de conflit, rien ne change.
+
+**Trois niveaux** : les défauts ; les réglages du serveur (`methode.json` du dossier des réglages, seul ce qui
+s'écarte des défauts est gardé) ; pour un projet, le fichier `.devworkshop/methode.json` de son dépôt (partagé avec
+l'équipe), puis tes réglages pour ce projet, qui ont le dernier mot. **Le fichier du dépôt ne peut que rendre plus
+prudent** (moins de vérification, moins de corrections, compétences proposées plutôt qu'écrites seules…), et les
+commandes n'en sont jamais lues : un dépôt cloné, ou une IA qui l'écrit, ne fait rien lancer au serveur.
+
+**Prudences** (deux saturations de mémoire du serveur pendant la mise au point) :
+
+- une commande (serveur de dev, essais) ne se lance que si tu l'as vue et acceptée : la commande devinée d'après
+  `package.json` s'affiche, « Lancer » l'accepte et la retient pour le projet ; seule celle-là peut repartir seule
+  (environnement « aussi pour la vérification ») ;
+- une seule vérification à la fois sur tout le serveur, avec un contrôle de mémoire, des délais, et jamais d'essais
+  devinés (`npm test`, `tsc`…) : seulement la commande d'essais que tu as réglée ;
+- rien n'est envoyé à l'IA pendant qu'un accord t'attend, ni si tu as écrit pendant la vérification ; le compteur de
+  corrections repart seulement à ton message, pas aux messages de Dev Workshop ;
+- la vérification ne concerne pour l'instant que les discussions à une seule IA (pas le salon ni l'orchestre).
+
+L'adresse `e-<ticket>.localhost` est une origine à part (le code du projet ne peut pas lire le jeton de l'écran) ; le
+navigateur envoie tout `*.localhost` vers la machine, puis le tunnel du logiciel de bureau ; le ticket, aléatoire, en
+est la seule clé. Le rechargement à chaud (WebSocket) est relayé ; l'hôte et l'origine sont réécrits pour le serveur
+de développement (Vite refuse sinon un nom d'hôte inconnu).
+
+Éprouvé : modules seuls (`tests/methode.mjs`, Chromium compris sur le serveur), un vrai projet Vite et son
+rechargement à chaud à travers le relais, l'écran entier sur fausses IA dans Chromium (`tests/ecran-methode.cjs`).
+Pas encore éprouvé : un vrai tour d'IA corrigé par la vérification, une vraie PR suivie, de vrais tickets GitHub.
+
 ## Sécurité
 
 Cette page donne la main sur le serveur (commandes, fichiers). Les garde-fous sont côté serveur :
@@ -396,6 +446,13 @@ Les essais créent des comptes : les lancer avec `DEVWORKSHOP_CONFIG` sur un dos
 essai. `tests/salon.mjs` joue l'API avec un faux serveur local : aucune API réelle n'y est appelée.
 
 `tests/ecran.mjs` vérifie le comportement de la page, pas sa mise en page : il n'y a pas de navigateur sur le serveur.
+
+La méthode de travail s'essaie aussi dans un vrai navigateur, sur le serveur entier aux fausses IA, quand Playwright
+et son Chromium sont là (ils ne sont pas des dépendances du projet) :
+
+```bash
+NODE_PATH=<node_modules contenant playwright> node tests/ecran-methode.cjs "$PWD" /tmp/dw-ecran-methode
+```
 
 ## Brancher une autre IA
 

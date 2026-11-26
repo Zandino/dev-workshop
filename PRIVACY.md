@@ -32,6 +32,11 @@ connector with `npx` downloads its package from the npm registry.
 and sent only to your screen. Installing them (your click) downloads Piper from PyPI and the voice models from Hugging
 Face (`huggingface.co`); no text is sent there.
 
+**Working method.** The end-of-turn check and the test environments run on your server (headless Chromium, the
+project's own dev server) and send nothing elsewhere. Following a PR and listing issues call GitHub through the `gh`
+tool signed in on your server, only for projects that have a working copy with a PR, or when you ask for issues;
+what the AI then receives (comments, issue text) goes to its provider, like your messages.
+
 **Conversation memory.** It is stored on your server (`memoires/` in the settings folder) and given to the
 conversation's AIs: it therefore goes to their providers, like your messages.
 
@@ -82,6 +87,12 @@ un connecteur avec `npx` télécharge son paquet depuis le registre npm.
 **Voix de l'équipe en direct.** Les voix naturelles tournent sur ton serveur (Piper) : le texte que disent les IA y
 devient de la parole et ne part que vers ton écran. Leur installation (sur ton clic) télécharge Piper depuis PyPI et les
 voix depuis Hugging Face (`huggingface.co`) ; aucun texte n'y est envoyé.
+
+**Méthode de travail.** La vérification en fin de tour et les environnements d'essai tournent sur ton serveur
+(Chromium sans écran, le serveur de développement du projet) et n'envoient rien ailleurs. Le suivi d'une PR et la
+liste des tickets interrogent GitHub par l'outil `gh` connecté sur ton serveur, seulement pour les projets qui ont une
+copie de travail avec une PR, ou quand tu demandes les tickets ; ce que l'IA en reçoit (commentaires, texte du
+ticket) part chez son fournisseur, comme tes messages.
 
 **Mémoire des discussions.** Elle est rangée sur ton serveur (dossier `memoires/` des réglages) et donnée aux IA de
 la discussion : elle part donc chez leurs fournisseurs, comme tes messages.
