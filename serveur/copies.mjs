@@ -20,7 +20,8 @@ const FICHIERS_ENV = ['.env', '.env.local', '.env.development', '.env.developmen
 
 const git = async (dossier, args, delai = 60000) => (await executer('git', ['-C', dossier, ...args], { timeout: delai, maxBuffer: 4 * 1024 * 1024 })).stdout.trim();
 
-const nomDe = (titre) => String(titre || 'discussion').normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 24) || 'discussion';
+// Accents retirés (« Deuxième » devient « deuxieme »), puis tout ce qui n'est ni lettre ni chiffre devient un tiret.
+const nomDe = (titre) => String(titre || 'discussion').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 24) || 'discussion';
 
 /** Dossier racine d'un projet, s'il est un dépôt Git à lui (pas déjà une copie) avec au moins un commit. */
 async function depotDe(dossier) {

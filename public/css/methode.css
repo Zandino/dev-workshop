@@ -1,0 +1,35 @@
+/* Méthode de travail : panneau, bloc du projet, bandeau de la discussion, environnement d'essai, vérification. */
+.champs-methode { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 16px; }
+.champ-methode { display: grid; gap: 4px; align-content: start; font-size: 13.5px; }
+.champ-methode > span { font-weight: 600; }
+.champ-methode small.aide { font-size: 12.5px; }
+.bloc-methode .champ-methode input[type='text'] { width: 100%; }
+.ligne-copie { justify-content: space-between; font-size: 13px; }
+.liste-copies, .liste-tickets { display: grid; gap: 6px; }
+
+.bandeau-methode { display: grid; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--trait); background: var(--surface-2); font-size: 13px; }
+.ligne-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ligne-bandeau button, .ligne-bandeau .bouton { padding: 3px 10px; font-size: 12.5px; }
+.etiquette-copie { font-weight: 600; overflow-wrap: anywhere; }
+.etiquette-copie::before { content: '⑂ '; }
+.etat-env { font-weight: 600; }
+.etat-env.pret { color: var(--vert, #1a7f37); }
+.etat-env.demarrage { color: var(--texte-doux); }
+.etat-env.arrete { color: var(--rouge); }
+.verif-en-cours { color: var(--texte-doux); font-style: italic; }
+.proposition-env label { display: grid; gap: 2px; flex: 1; min-width: 260px; }
+.proposition-env input { width: 100%; font-family: var(--mono, monospace); }
+
+.voile-env .boite-env { width: min(1400px, 96vw); height: 92vh; grid-template-rows: auto 1fr; }
+.cadre-env { width: 100%; height: 100%; border: 1px solid var(--trait); border-radius: 10px; background: #fff; }
+.journal-env { max-height: 70vh; overflow: auto; white-space: pre-wrap; font-size: 12px; background: var(--surface-2); padding: 10px; border-radius: 8px; }
+a.bouton { display: inline-flex; align-items: center; padding: 6px 12px; text-decoration: none; border: 1px solid var(--trait); border-radius: 8px; color: inherit; font-size: 13.5px; }
+
+.verification { align-self: stretch; display: grid; gap: 6px; padding: 10px 14px; border: 1px solid var(--trait); border-radius: 12px; font-size: 13px; }
+.verification.ok { border-color: color-mix(in srgb, var(--vert, #1a7f37) 40%, var(--trait)); }
+.verification.probleme { border-color: color-mix(in srgb, var(--rouge) 45%, var(--trait)); background: var(--rouge-doux); }
+.verification strong { font-size: 13.5px; }
+.verification ul { margin: 0; padding-left: 18px; }
+.verification pre { margin: 0; max-height: 180px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
+.verification img { max-width: min(560px, 100%); border: 1px solid var(--trait); border-radius: 8px; }
+.message.utilisateur.verification-auto::before { content: '🔎 '; }

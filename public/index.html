@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/css/equipe.css">
   <link rel="stylesheet" href="/tiers/xterm.css">
   <link rel="stylesheet" href="/css/terminal.css">
+  <link rel="stylesheet" href="/css/methode.css">
 </head>
 <body>
   <div id="bandeau" class="bandeau" hidden data-i18n="connexion_perdue"></div>
@@ -46,6 +47,7 @@
         <div class="liens-barre">
           <button id="ouvrir-discussions" class="discret" type="button" data-i18n="toutes_discussions"></button>
           <button id="ouvrir-connecteurs" class="discret" type="button" data-i18n="connecteurs"></button>
+          <button id="ouvrir-methode" class="discret" type="button" data-i18n="methode"></button>
           <button id="ouvrir-corbeille" class="discret" type="button"><span data-i18n="corbeille"></span> <span id="compte-corbeille" class="nombre"></span></button>
         </div>
         <label><span data-i18n="langue"></span><select id="langue"></select></label>
@@ -74,6 +76,7 @@
       </header>
 
       <section id="conso" class="panneau-conso" hidden></section>
+      <div id="bandeau-methode" class="bandeau-methode" hidden></div>
       <div id="fil" class="fil"></div>
       <div id="permissions" class="permissions"></div>
       <div id="travail" class="travail" hidden></div>
@@ -111,6 +114,7 @@
   <div id="panneau-projet" class="voile" hidden></div>
   <div id="panneau-memoire" class="voile" hidden></div>
   <div id="panneau-connecteurs" class="voile" hidden></div>
+  <div id="panneau-methode" class="voile" hidden></div>
   <div id="panneau-discussions" class="voile" hidden></div>
 
   <div id="porte" class="porte" hidden>

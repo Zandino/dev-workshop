@@ -20,6 +20,7 @@ import { brancherAjouts } from './ajouts.js';
 import { initAlertes } from './alertes.js';
 import { initAnnonces } from './annonces.js';
 import { initMemoire } from './memoire-discussion.js';
+import { initMethode, majBandeauMethode } from './methode.js';
 
 ajouterTextes({
   fr: {
@@ -78,6 +79,7 @@ function quitterSession() {
   viderFil(ecran.projet ? t('accueil', { projet: ecran.projet }) : t('choisir_projet'));
   majBarre({ active: null });
   majEntete();
+  majBandeauMethode();
 }
 
 function choisirProjet(projet) {
@@ -106,7 +108,8 @@ function reprendreDiscussion(d, projet = ecran.projet) {
   if (copie) return dire({ t: 'reprendre_interrompue', id: copie.id });
   if (projet !== ecran.projet) choisirProjet(projet);
   else quitterSession();
-  ouvrir({ reprise: d.id, titre: d.titre, compte: 'defaut' });
+  // Discussion d'une copie de travail (méthode de travail) : elle se rouvre dans sa copie.
+  ouvrir({ reprise: d.id, titre: d.titre, compte: 'defaut', ...(d.copie ? { copie: d.copie } : {}) });
   return null;
 }
 
@@ -136,7 +139,8 @@ function envoyer(texte) {
   if (fichiers === null) return false;
   if (ecran.session && !ecran.etat.ferme) return dire({ t: 'envoyer', session: ecran.session, texte, fichiers });
   ecran.enAttente = { texte, fichiers }; // la session s'ouvre, le message part dès qu'elle répond
-  ouvrir();
+  // Le premier message donne son titre à la discussion (et son nom à sa copie de travail, s'il y en a une).
+  ouvrir({ titre: texte.slice(0, 80) });
 }
 
 function surRejouer(m) {
@@ -339,6 +343,7 @@ function demarrer() {
   initAlertes({ ecran, libelle: libelleCompte, rejoindre: (id) => id !== ecran.session && dire({ t: 'attacher', session: id }) });
   initAnnonces({ session: () => ecran.session });
   initMemoire({ session: () => ecran.session });
+  initMethode({ session: () => ecran.session });
   razJauge();
   majEntete();
   if (jetonInitial()) connecter();

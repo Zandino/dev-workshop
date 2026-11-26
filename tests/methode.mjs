@@ -195,7 +195,7 @@ await suivreUne(sp);
 noter('PR trouvée : suivie, l’existant n’est pas renvoyé', evts.at(-1)?.code === 'pr_suivie' && evts.at(-1).numero === 7 && !envois.length);
 ecrireGh({ pr: { branche: c2.branche, number: 7, url: 'https://github.example/pr/7', state: 'OPEN', comments: [{ id: 1, author: { login: 'ancien' }, body: 'déjà là' }, { id: 2, author: { login: 'relecteur' }, body: 'Renomme cette fonction.' }], reviews: [], statusCheckRollup: [{ name: 'essais', conclusion: 'FAILURE' }] }, lignes: [{ id: 9, user: { login: 'relecteur' }, body: 'Ici, un test.', path: 'index.html', line: 1 }] });
 await suivreUne(sp);
-noter('nouveaux retours et CI en échec : signalés', evts.at(-1)?.code === 'pr_retours' && evts.at(-1).n === 2 && evts.at(-1).echecs === 'essais', JSON.stringify(evts.at(-1)));
+noter('nouveaux retours et CI en échec : signalés', evts.at(-1)?.code === 'pr_retours_ci' && evts.at(-1).n === 2 && evts.at(-1).echecs === 'essais', JSON.stringify(evts.at(-1)));
 noter('« corriger » : l’IA reçoit les retours (commentaire de ligne compris)', envois.length === 1 && envois[0].startsWith(MARQUE_PR) && /Renomme cette fonction/.test(envois[0]) && /index\.html:1/.test(envois[0]) && /essais/.test(envois[0]));
 await suivreUne(sp);
 noter('rien de neuf : rien d’envoyé', envois.length === 1);

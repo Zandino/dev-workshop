@@ -3,6 +3,7 @@
 import { h, notifier, dateCourte } from './dom.js';
 import { t, ajouterTextes, langue } from './i18n.js';
 import { dire, ecouter } from './canal.js';
+import { blocMethodeProjet } from './methode.js';
 
 ajouterTextes({
   fr: {
@@ -98,6 +99,7 @@ function dessinerProjet(m) {
       h('h3', {}, t('contexte_projet')), h('p.aide', {}, t('contexte_aide')), contexte,
       h('div.rangee', {}, h('button.principal', { type: 'button', onclick: () => dire({ t: 'projet_contexte', nom: m.nom, contexte: contexte.value }) }, t('enregistrer')))),
     blocRegles(m),
+    blocMethodeProjet(m.nom), // méthode de travail du projet (methode.js)
     h('section.bloc-projet', {},
       m.sessions ? h('p.aide', {}, t('sessions_ouvertes', { n: m.sessions })) : null,
       h('button', { type: 'button', onclick: () => actions.exporter() || notifier(t('aucune_session_affichee')) }, t('exporter_session'))),

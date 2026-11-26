@@ -22,7 +22,8 @@ export const cleDe = () => null;
 export const oublierCle = () => {};
 
 // --- memoire.mjs : toujours de la place pour une IA ; jamais assez pour travailler « en même temps » (essai déterministe).
-export const assezPour = (_n, enPlus = 0) => !enPlus;
+// DEVWORKSHOP_FAUX_MEMOIRE_LIBRE : toujours de la place (essais de l'écran qui lancent un environnement d'essai).
+export const assezPour = (_n, enPlus = 0) => Boolean(process.env.DEVWORKSHOP_FAUX_MEMOIRE_LIBRE) || !enPlus;
 export const REGLE_MEMOIRE = 'Règle de mémoire.';
 export const verifierPlace = () => {};
 export const surveillerMemoire = () => {};
@@ -34,7 +35,7 @@ export const aLibererPour = () => 0;
 export const ouvertures = []; // { compte, consigne }
 export const envois = []; // { compte, texte }
 export const fermetures = []; // compte
-/** comportements[compte](texte, recevoir) : ce que dit l'IA de ce compte à chaque message reçu. */
+/** comportements[compte](texte, recevoir, options d'ouverture) : ce que dit l'IA de ce compte à chaque message reçu. */
 export const comportements = {};
 /** Réglages de l'essai : `echoUtilisateur` renvoie chaque demande au fil (comme le fait Claude). */
 export const faux = { echoUtilisateur: false };
@@ -47,7 +48,7 @@ function piloteFaux(opts, recevoir) {
     envoyer(texte) {
       envois.push({ compte: id, texte });
       if (faux.echoUtilisateur) recevoir({ t: 'utilisateur', texte }); // comme Claude : la demande revient au fil
-      setTimeout(() => comportements[id]?.(texte, recevoir), 5);
+      setTimeout(() => comportements[id]?.(texte, recevoir, opts), 5);
     },
     fermer() { fermetures.push(id); },
     interrompre: async () => {},

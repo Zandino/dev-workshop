@@ -79,7 +79,7 @@ export async function suivreUne(s) {
   suivi.vus.push(...nouveaux.map((r) => r.id));
   suivi.echecs = signature;
   if (!nouveaux.length && !nouveauxEchecs.length) return false;
-  s.emettre({ t: 'info', code: 'pr_retours', numero: pr.numero, n: nouveaux.length, echecs: nouveauxEchecs.join(', ') || '' });
+  s.emettre({ t: 'info', code: nouveauxEchecs.length ? 'pr_retours_ci' : 'pr_retours', numero: pr.numero, n: nouveaux.length, echecs: nouveauxEchecs.join(', ') });
   const libre = !s.etat.occupe && !s.attente.size && !s.livraison && !s.demenagement;
   if (regle === 'corriger' && libre && suivi.corrections < MAX_CORRECTIONS) {
     suivi.corrections += 1;
