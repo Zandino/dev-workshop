@@ -246,12 +246,16 @@ function sousListe(projet, ici, ouverte) {
       if (s) {
         ligne = ouverte(s, null);
       } else {
-        const d = { projet, id: enregistree.id, titre: enregistree.titre, modifieLe: enregistree.modifieLe };
+        const copie = enregistree.copie ? { copie: enregistree.copie } : {}; // discussion d'une copie de travail
+        const d = { projet, id: enregistree.id, titre: enregistree.titre, modifieLe: enregistree.modifieLe, ...copie };
         ligne = avecPoubelle(element('ligne', { titre: enregistree.titre || t('sans_titre'), sous: dateCourte(enregistree.modifieLe), onclick: () => actions.reprendre(enregistree) }), d);
-        ligne.classList.add('avec-ranger');
-        ligne.append(ranger(d));
-        rendreGlissable(ligne, d);
-        rendreRenommable(ligne, enregistree.titre, (titre) => dire({ t: 'renommer_discussion', projet, id: enregistree.id, titre }));
+        // « Ranger » recopie la discussion depuis le dossier du projet : pas pour celle d'une copie de travail.
+        if (!enregistree.copie) {
+          ligne.classList.add('avec-ranger');
+          ligne.append(ranger(d));
+          rendreGlissable(ligne, d);
+        }
+        rendreRenommable(ligne, enregistree.titre, (titre) => dire({ t: 'renommer_discussion', projet, id: enregistree.id, titre, ...copie }));
       }
       rendreOrdonnable(ligne, { groupe: 'discussions:' + projet, cle, liste: cles, changer });
       ligne.append(fleches(cles, cle, changer));

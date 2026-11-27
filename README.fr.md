@@ -184,7 +184,7 @@ les réglages d'un projet. Les défauts marchent sans rien régler :
 
 | Réglage | Défaut | Ce que ça fait |
 | --- | --- | --- |
-| Copie Git par discussion | dès qu'une autre discussion y travaille | la discussion travaille dans `<projet>/.worktrees/dw-<nom>-<id>`, sur sa branche `dw/<nom>-<id>`, partie du dernier commit ; `node_modules` relié, fichiers `.env` copiés |
+| Copie Git par discussion | dès qu'une autre discussion y travaille | la discussion travaille dans `<racine>/.dw-copies/<projet>/dw-<nom>-<id>`, sur sa branche `dw/<nom>-<id>`, partie du dernier commit ; `node_modules` relié, fichiers `.env` copiés. Hors du dossier du projet : ses outils ne voient pas les copies (Vitest lancé dans le projet y trouvait sinon les essais de chaque copie) |
 | Environnement d'essai | sur demande | le serveur de développement du projet, lancé dans le dossier de la discussion, sur un port libre, vu à l'adresse `http://e-<ticket>.localhost:<port>/` |
 | Vérification en fin de tour | légère (la page seulement) | après un tour qui a changé des fichiers : la page d'essai chargée dans Chromium sans écran (erreurs JavaScript, console, requêtes en échec, capture) ; au niveau « complet », aussi la commande d'essais réglée pour le projet |
 | Corrections automatiques | 2 par demande | les problèmes trouvés sont renvoyés à l'IA, au plus ce nombre de fois par message de la personne |
@@ -225,6 +225,9 @@ de développement (Vite refuse sinon un nom d'hôte inconnu).
 Éprouvé : modules seuls (`tests/methode.mjs`, Chromium compris sur le serveur), un vrai projet Vite et son
 rechargement à chaud à travers le relais, l'écran entier sur fausses IA dans Chromium (`tests/ecran-methode.cjs`).
 Pas encore éprouvé : un vrai tour d'IA corrigé par la vérification, une vraie PR suivie, de vrais tickets GitHub.
+Le cache de Vite (`node_modules/.vite`) est partagé par les copies, comme tout `node_modules` : sans souci avec les mêmes
+dépendances (vérifié avec deux copies à la fois) ; un projet dont les copies changent de dépendances peut le voir se
+reconstruire. Next (Turbopack) avec un `node_modules` relié hors de sa racine n'a pas été essayé.
 
 ## Sécurité
 

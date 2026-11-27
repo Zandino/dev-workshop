@@ -92,8 +92,8 @@ const MARQUE_FICHIERS = '\n\n---\nFichiers joints';
 /** `e.de` : message venu d'une autre discussion (une IA l'a envoyé, ou c'est la réponse au sien), signé d'elle. */
 function messageUtilisateur({ texte, de }) {
   // Message envoyé par Dev Workshop lui-même (méthode de travail) : rapport de vérification, retours de la PR.
-  if (de?.genre === 'verification' || de?.genre === 'pr') {
-    const qui = de.genre === 'pr' ? t('message_pr', { titre: de.titre }) : t('message_verification');
+  if (['verification', 'pr', 'ticket'].includes(de?.genre)) {
+    const qui = de.genre === 'verification' ? t('message_verification') : t(de.genre === 'ticket' ? 'message_ticket' : 'message_pr', { titre: de.titre });
     return h('article.message.utilisateur.autre-discussion.verification-auto', { dataset: { auteur: qui } }, texte);
   }
   if (de) {
@@ -189,7 +189,7 @@ const TRAITEMENTS = {
   info: (e) => ajouter(h('div.fin-tour' + (['relais_aucun', 'participant_quota_seul'].includes(e.code) ? '.echec' : ''), {}, (e.auteur ? e.auteur.nom + ' · ' : '') + t('info_' + e.code, e) + (e.detail ? ` (${e.detail})` : ''))),
   // Vérification en fin de tour (serveur/verification.mjs) : ce qui a été vérifié, ce qui ne va pas, la capture.
   verification: (e) => {
-    if (e.statut === 'en_cours') return;
+    if (e.statut === 'en_cours' || e.statut === 'fin') return; // en cours, ou rien eu à vérifier : pas de carte
     const lignes = [];
     if (e.essais) lignes.push(h('p', {}, t(e.essais.ok ? 'verif_essais_ok' : 'verif_essais_ko', e.essais)), e.essais.extrait ? h('pre', {}, e.essais.extrait) : null);
     for (const p of e.pages || []) if (p.erreurs?.length) lignes.push(h('p', {}, `${p.chemin} (${p.statut ?? '?'})`), h('ul', {}, p.erreurs.map((x) => h('li', {}, x))));

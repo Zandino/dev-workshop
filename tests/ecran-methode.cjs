@@ -77,7 +77,7 @@ const noter = (nom, ok, detail = '') => { bilan.push(Boolean(ok)); console.log(`
   const etiquette = await page.textContent('#bandeau-methode .etiquette-copie');
   noter('2e discussion : copie de travail affichée (branche dw/…)', /branche dw\//.test(etiquette), etiquette);
   noter('fil : info de la copie', await page.isVisible('#fil .fin-tour:has-text("sa propre copie")'));
-  const copiesDisque = fs.readdirSync(path.join(projet, '.worktrees')).filter((n) => n.startsWith('dw-'));
+  const copiesDisque = fs.readdirSync(path.join(B, 'projets', '.dw-copies', 'boutique')).filter((n) => n.startsWith('dw-'));
   noter('copie créée sur le disque', copiesDisque.length === 1, copiesDisque.join(','));
   await page.screenshot({ path: path.join(sortie, '2-copie.png') });
   // Environnement d'essai
@@ -128,7 +128,7 @@ const noter = (nom, ok, detail = '') => { bilan.push(Boolean(ok)); console.log(`
   await page.click('#panneau-projet .liste-tickets button.principal');
   await page.waitForSelector('.notification:has-text("discussion(s) ouverte(s)"), [class*=notif]:has-text("discussion(s) ouverte(s)")', { timeout: 30000 }).catch(() => null);
   await page.waitForTimeout(1500);
-  const copiesApres = fs.readdirSync(path.join(projet, '.worktrees')).filter((n) => n.startsWith('dw-ticket-'));
+  const copiesApres = fs.readdirSync(path.join(B, 'projets', '.dw-copies', 'boutique')).filter((n) => n.startsWith('dw-ticket-'));
   noter('deux copies « ticket » créées', copiesApres.length === 2, copiesApres.join(','));
   const titres = await page.$$eval('#liste-projets *', (els) => els.map((e) => e.textContent).join(' | '));
   noter('deux discussions « #1 » et « #2 » dans la barre', /#1 Bug/.test(titres) && /#2 Bug/.test(titres), titres.slice(0, 200));

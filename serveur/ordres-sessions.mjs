@@ -1,7 +1,7 @@
 // Ordres du canal pour la corbeille des sessions : y mettre une session (en cours ou passée), la restaurer,
 // l'effacer pour de bon. Seules les sessions du compte Claude du serveur sont enregistrées (et donc archivables).
 import path from 'node:path';
-import { resoudreProjet, RACINE_PROJETS } from './securite.mjs';
+import { resoudreProjet, RACINE_PROJETS, projetDuDossier } from './securite.mjs';
 import { mkdirSync, existsSync } from 'node:fs';
 import { session, fermerSession, ouvrirSession, listerVivantes, interrompues, changerEquipe, renommerSession } from './sessions.mjs';
 import { renameSession } from '@anthropic-ai/claude-agent-sdk';
@@ -12,11 +12,18 @@ import { NOM_PROJET } from './projets.mjs';
 import { chargerInterrompue, oublierSession } from './sauvegarde-sessions.mjs';
 import { consigneRelais } from './relais.mjs';
 import { listerComptes } from './comptes.mjs';
+import { copieDeReprise } from './ordres-methode.mjs';
 import * as claude from './fournisseurs/claude.mjs';
 import { mettreSessionCorbeille, restaurerSession, effacerSession, listerSessionsCorbeille } from './corbeille-sessions.mjs';
 import { compte } from './comptes.mjs';
 
-const nomProjet = (dossier) => path.relative(RACINE_PROJETS, dossier).split(path.sep)[0];
+const nomProjet = (dossier) => projetDuDossier(dossier);
+
+/** Dossier d'une discussion enregistrée : celui de sa copie de travail si elle en vient (et qu'elle existe), sinon le projet. */
+async function dossierEnregistre(projet, copie) {
+  const dossier = resoudreProjet(projet);
+  return (await copieDeReprise(dossier, copie))?.chemin || dossier;
+}
 
 /** `corbeille()` renvoie le contenu de la corbeille à l'écran ; `general()`, l'état général ; `attacher(id)` abonne. */
 export function ordresSessions(envoyer, general, corbeille, attacher) {
@@ -85,7 +92,7 @@ export function ordresSessions(envoyer, general, corbeille, attacher) {
       const projet = String(m.projet || '');
       const id = String(m.id || '');
       if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('session_inconnue');
-      await renameSession(id, titre, { dir: resoudreProjet(projet) });
+      await renameSession(id, titre, { dir: await dossierEnregistre(projet, m.copie) });
       await historique(projet);
     },
 
@@ -127,7 +134,7 @@ export function ordresSessions(envoyer, general, corbeille, attacher) {
         fermerSession(s.id);
       } else {
         const projet = String(m.projet || '');
-        cible = { id: String(m.id || ''), dossier: resoudreProjet(projet), projet, titre: m.titre };
+        cible = { id: String(m.id || ''), dossier: await dossierEnregistre(projet, m.copie), projet, titre: m.titre };
       }
       if (cible) await mettreSessionCorbeille(cible);
       general();

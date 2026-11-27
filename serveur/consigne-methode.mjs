@@ -45,10 +45,13 @@ export function consigneMethode(dossier, { cheffe = false, verifiee = true } = {
   const copie = copieDuChemin(dossier);
   if (copie) {
     const branche = `dw/${copie.nom.slice(3)}`;
-    lignes.push(`- Tu travailles dans une copie de travail Git du projet (dossier « ${path.basename(dossier)} », branche « ${branche} »), partie du dernier commit du projet : d'autres discussions peuvent travailler en même temps dans le projet ou dans leur propre copie. Enregistre ton travail par des commits sur cette branche ; ne change pas de branche, ne touche pas au dossier principal du projet ni aux autres copies, et ne pousse rien sans l'accord de la personne. Quand le travail est prêt, dis-le : elle le ramènera dans le projet, ou te demandera une proposition de modification (PR).`);
+    lignes.push(`- Tu travailles dans une copie de travail Git du projet (dossier « ${path.basename(dossier)} », branche « ${branche} »), partie du dernier commit du projet : d'autres discussions peuvent travailler en même temps dans le projet ou dans leur propre copie. Enregistre ton travail par des commits sur cette branche ; ne change pas de branche, ne touche pas au dossier principal du projet ni aux autres copies, et ne pousse rien sans l'accord de la personne. Le dossier node_modules de ta copie est celui du projet (un lien, partagé avec les autres discussions) : n'installe, ne mets à jour ni ne supprime aucune dépendance (npm install, npm ci…) sans l'accord de la personne. Quand le travail est prêt, dis-le : elle le ramènera dans le projet, ou te demandera une proposition de modification (PR).`);
   }
   if (verifiee && m.verification !== 'aucun') {
-    const quoi = m.verification === 'complet' && commandesDuDossier(dossier).tests ? 'charge la page d\'essai dans un navigateur et lance les essais du projet' : 'charge la page d\'essai dans un navigateur (erreurs JavaScript, requêtes en échec)';
+    const essais = m.verification === 'complet' && commandesDuDossier(dossier).tests;
+    // La page ne se vérifie que si un environnement d'essai tourne (ou peut partir seul) : ne rien promettre de plus.
+    const pages = m.environnement === 'auto' && commandesDuDossier(dossier).dev ? 'charge la page d\'essai dans un navigateur (erreurs JavaScript, requêtes en échec)' : 'charge la page d\'essai dans un navigateur quand un environnement d\'essai tourne pour ta discussion';
+    const quoi = essais ? `lance les essais du projet et ${pages}` : pages;
     lignes.push(`- À la fin de chacun de tes tours qui modifie des fichiers, Dev Workshop ${quoi}. S'il trouve un problème, il te l'écrit (message « Vérification automatique ») : corrige-le, ou dis s'il n'a rien à voir avec ton travail.`);
   }
   if (m.environnement !== 'non') {

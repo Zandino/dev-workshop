@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { RACINE_PROJETS } from './securite.mjs';
+import { projetDuDossier } from './securite.mjs';
 import { methodeDuDossier, commandesDuDossier } from './methode.mjs';
 import { assezPour } from './memoire.mjs';
 import { environnementDe, demarrerEnvironnement, attendrePret, adresseLocale } from './environnements.mjs';
@@ -118,6 +118,11 @@ async function verifier(s, methode) {
   const commandes = commandesDuDossier(s.dossier);
   const veutEssais = methode.verification === 'complet' && commandes.tests;
   const r = { ok: true, pages: [], essais: null, image: null, video: null };
+  // Rien à faire (pas d'essais réglés, pas d'environnement qui tourne ni qui puisse partir seul) : rien à montrer non
+  // plus. Avec les défauts (environnement sur demande), c'est le cas tant que la personne n'en a pas lancé un.
+  const env = environnementDe(s.id);
+  const pagesPossibles = env?.statut === 'pret' || env?.statut === 'demarrage' || (methode.environnement === 'auto' && commandes.dev);
+  if (!veutEssais && !pagesPossibles) return;
   diffuser(s, { t: 'verification', statut: 'en_cours' });
 
   if (veutEssais) {
@@ -153,6 +158,7 @@ async function verifier(s, methode) {
   else (r.sauts ??= []).push('navigateur_absent');
 
   const rien = !r.essais && !r.pages.length;
+  if (rien && !r.sauts?.length) return diffuser(s, { t: 'verification', statut: 'fin' });
   const evenement = { t: 'verification', statut: rien ? 'rien' : r.ok ? 'ok' : 'probleme', pages: r.pages, essais: r.essais && { commande: r.essais.commande, ok: r.essais.ok, code: r.essais.code, extrait: r.essais.ok ? '' : r.essais.extrait.slice(-1500) }, sauts: r.sauts || [], video: r.video };
   if (r.image) evenement.image = r.image;
   if (s.etat.ferme) return;
@@ -164,7 +170,7 @@ async function verifier(s, methode) {
   if (s.etat.occupe || s.attente.size || s.livraison || s.demenagement || v.depuis !== s.toursDemandes) return;
   v.corrections += 1;
   const texte = rapport(r, v.corrections, methode.corrections);
-  s.prochainDe = { texte, genre: 'verification', de: { titre: 'Vérification automatique', projet: path.relative(RACINE_PROJETS, s.dossier).split(path.sep)[0], qui: 'Dev Workshop' } };
+  s.prochainDe = { texte, genre: 'verification', de: { titre: 'Vérification automatique', projet: projetDuDossier(s.dossier), qui: 'Dev Workshop' } };
   s.pilote.envoyer(texte);
 }
 

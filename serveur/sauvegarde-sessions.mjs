@@ -3,7 +3,7 @@
 // clic, avec leur historique. Fermer une session efface sa sauvegarde ; arrêter le serveur la garde.
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DOSSIER_CONFIG, RACINE_PROJETS } from './securite.mjs';
+import { DOSSIER_CONFIG, RACINE_PROJETS, projetDuDossier } from './securite.mjs';
 
 const DOSSIER = path.join(DOSSIER_CONFIG, 'sessions');
 const ID = /^[0-9a-f-]{36}$/;
@@ -52,7 +52,7 @@ export function listerInterrompues(vivantes) {
     try {
       const d = JSON.parse(readFileSync(path.join(DOSSIER, n), 'utf8'));
       liste.push({
-        id, titre: d.titre || '', projet: path.relative(RACINE_PROJETS, d.dossier) || '.',
+        id, titre: d.titre || '', projet: projetDuDossier(d.dossier) || '.',
         compte: d.compte, sessionId: d.etat?.sessionId || null, salon: Boolean(d.participants), orchestre: d.orchestre, origine: d.origine || null, le: statSync(path.join(DOSSIER, n)).mtimeMs,
       });
     } catch { /* sauvegarde abîmée : ignorée */ }

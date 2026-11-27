@@ -10,7 +10,7 @@
 // ne peut donc que rendre plus prudent, et les commandes (serveur de dev, tests) ne viennent jamais de lui.
 import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { DOSSIER_CONFIG, RACINE_PROJETS } from './securite.mjs';
+import { DOSSIER_CONFIG, RACINE_PROJETS, projetDuDossier } from './securite.mjs';
 import { NOM_PROJET } from './projets.mjs';
 
 /**
@@ -126,7 +126,7 @@ export function methodeDe(nom = null) {
 
 /** Réglages en vigueur pour le projet qui contient `dossier` (une copie de travail comprise). */
 export function methodeDuDossier(dossier) {
-  const nom = path.relative(RACINE_PROJETS, dossier).split(path.sep)[0];
+  const nom = projetDuDossier(dossier);
   try {
     return NOM_PROJET.test(nom) ? methodeDe(nom) : methodeDe();
   } catch {
@@ -135,7 +135,7 @@ export function methodeDuDossier(dossier) {
 }
 
 export function commandesDuDossier(dossier) {
-  const nom = path.relative(RACINE_PROJETS, dossier).split(path.sep)[0];
+  const nom = projetDuDossier(dossier);
   try {
     return NOM_PROJET.test(nom) ? lireProjet(nom).commandes : {};
   } catch {

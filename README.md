@@ -79,7 +79,7 @@ Free software, built by the Deltinfo Studio team and published under the Apache 
   show a file, they open it in the preview of the screen showing their conversation.
 - **Working method** ("Méthode de travail" at the bottom of the sidebar, and a block in each project's settings),
   with defaults that work as they are: a Git copy per conversation as soon as two of them work on a project
-  (`<project>/.worktrees/`, its own branch, `node_modules` linked, `.env` copied; bring the work back with a
+  (`<root>/.dw-copies/<project>/`, outside the project folder so its tools do not see the copies; its own branch, `node_modules` linked, `.env` copied; bring the work back with a
   `--no-ff` merge, or remove the copy); the project's dev server started for a conversation and shown in Dev Workshop
   at `e-<ticket>.localhost` (its own origin, hot reload relayed); an end-of-turn check after a turn that changed
   files (the test page in headless Chromium: JavaScript errors, console errors, failed requests, screenshot; at the

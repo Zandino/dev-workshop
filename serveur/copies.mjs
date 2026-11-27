@@ -1,19 +1,19 @@
 // Copies de travail Git (worktrees) par discussion : deux discussions qui modifient le même projet ne se marchent
-// plus dessus. Chaque copie est un dossier <projet>/.worktrees/dw-<nom>-<id> sur sa propre branche dw/<nom>-<id>,
-// partie du dernier commit du projet. Rangée DANS le dossier du projet, elle garde la fiche du projet, ses règles
-// d'accord et sa liste de discussions (tout ce qui repère le projet au premier dossier sous la racine).
+// plus dessus. Chaque copie est un dossier <racine>/.dw-copies/<projet>/dw-<nom>-<id> sur sa propre branche
+// dw/<nom>-<id>, partie du dernier commit du projet. Rangée HORS du dossier du projet (ses outils, essais et serveur
+// de développement ne la voient pas : voir securite.mjs), elle garde pourtant la fiche du projet, ses règles d'accord et
+// sa liste de discussions : projetDuDossier la rattache à son projet.
 // Une copie neuve n'a ni node_modules ni .env (ignorés par Git) : on relie le node_modules du projet et on copie
 // ses fichiers .env, au lieu de réinstaller dans chaque copie (mémoire et disque du serveur).
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, symlinkSync, statSync } from 'node:fs';
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, symlinkSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { RACINE_PROJETS } from './securite.mjs';
+import { RACINE_PROJETS, DOSSIER_COPIES, NOM_DOSSIER_COPIES } from './securite.mjs';
 import { NOM_PROJET } from './projets.mjs';
 
 const executer = promisify(execFile);
-export const DOSSIER_COPIES = '.worktrees';
 const PREFIXE = 'dw-';
 const NOM_COPIE = /^dw-[a-z0-9-]{1,40}-[0-9a-f]{6}$/;
 const FICHIERS_ENV = ['.env', '.env.local', '.env.development', '.env.development.local', '.env.test', '.env.test.local'];
@@ -35,15 +35,6 @@ async function depotDe(dossier) {
   } catch {
     return null;
   }
-}
-
-/** `.worktrees/` hors du suivi Git du projet, sans toucher à son .gitignore (exclusion locale au serveur). */
-function exclureCopies(dossier) {
-  const fichier = path.join(dossier, '.git', 'info', 'exclude');
-  const actuel = existsSync(fichier) ? readFileSync(fichier, 'utf8') : '';
-  if (actuel.split(/\r?\n/).some((l) => l.trim() === `${DOSSIER_COPIES}/` || l.trim() === `/${DOSSIER_COPIES}/`)) return;
-  mkdirSync(path.dirname(fichier), { recursive: true });
-  appendFileSync(fichier, `${actuel && !actuel.endsWith('\n') ? '\n' : ''}# Copies de travail de Dev Workshop\n${DOSSIER_COPIES}/\n`);
 }
 
 /** Ce qui manque à une copie neuve pour tourner : node_modules (lien) et fichiers .env (copiés, droits gardés). */
@@ -73,10 +64,10 @@ export async function creerCopie(dossierProjet, titre) {
   if (!projet) return null;
   const id = randomBytes(3).toString('hex');
   const nom = `${PREFIXE}${nomDe(titre)}-${id}`;
-  const chemin = path.join(projet, DOSSIER_COPIES, nom);
+  const dossierCopies = path.join(DOSSIER_COPIES, path.basename(projet));
+  const chemin = path.join(dossierCopies, nom);
   const branche = `dw/${nomDe(titre)}-${id}`;
-  exclureCopies(projet);
-  mkdirSync(path.join(projet, DOSSIER_COPIES), { recursive: true });
+  mkdirSync(dossierCopies, { recursive: true });
   await git(projet, ['worktree', 'add', '-b', branche, chemin, 'HEAD']);
   const base = await git(chemin, ['rev-parse', '--short', 'HEAD']);
   const principale = await git(projet, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => null);
@@ -86,8 +77,8 @@ export async function creerCopie(dossierProjet, titre) {
 /** Le chemin désigne-t-il une copie de Dev Workshop d'un projet de la racine ? Rend { projet, nom } ou null. */
 export function copieDuChemin(chemin) {
   const rel = path.relative(RACINE_PROJETS, path.resolve(String(chemin || ''))).split(path.sep);
-  if (rel.length !== 3 || !NOM_PROJET.test(rel[0]) || rel[1] !== DOSSIER_COPIES || !NOM_COPIE.test(rel[2])) return null;
-  return { projet: rel[0], nom: rel[2] };
+  if (rel.length !== 3 || rel[0] !== NOM_DOSSIER_COPIES || !NOM_PROJET.test(rel[1]) || !NOM_COPIE.test(rel[2])) return null;
+  return { projet: rel[1], nom: rel[2] };
 }
 
 /** Une copie existante décrite comme à sa création (discussion rouverte dans sa copie). Rend null si elle n'existe plus. */
@@ -105,9 +96,12 @@ export async function decrireCopie(chemin) {
   }
 }
 
-/** Copies de Dev Workshop présentes dans un projet (chemins), pour lister leurs discussions. */
+/** Chemin d'une copie d'un projet d'après son nom (dw-…), ou null si le nom n'en est pas un. */
+export const cheminDeCopie = (dossierProjet, nom) => (NOM_COPIE.test(String(nom || '')) ? path.join(DOSSIER_COPIES, path.basename(dossierProjet), nom) : null);
+
+/** Copies de Dev Workshop présentes pour un projet (chemins), pour lister leurs discussions. */
 export function copiesDuProjet(dossierProjet) {
-  const dossier = path.join(dossierProjet, DOSSIER_COPIES);
+  const dossier = path.join(DOSSIER_COPIES, path.basename(dossierProjet));
   try {
     return readdirSync(dossier, { withFileTypes: true }).filter((d) => d.isDirectory() && NOM_COPIE.test(d.name)).map((d) => path.join(dossier, d.name));
   } catch {

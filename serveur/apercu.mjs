@@ -12,7 +12,8 @@ const MAX_TELECHARGEMENT = 500 * 1024 * 1024;
 const tickets = new Map();
 
 /** Un chemin relatif passe-t-il par un fichier ou un dossier caché ? `.devworkshop` (fichiers joints) n'en est pas un. */
-export const cache = (relatif) => String(relatif).split(/[\\/]/).some((s) => s.startsWith('.') && s !== '.devworkshop' && s !== '.' && s !== '..');
+// `.dw-copies` : les copies de travail des discussions (securite.mjs), où les IA travaillent et citent leurs fichiers.
+export const cache = (relatif) => String(relatif).split(/[\\/]/).some((s) => s.startsWith('.') && s !== '.devworkshop' && s !== '.dw-copies' && s !== '.' && s !== '..');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',

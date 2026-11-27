@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fournisseurDe } from './fournisseurs/index.mjs';
 import { ouvrirSalon } from './salon.mjs';
-import { RACINE_PROJETS } from './securite.mjs';
+import { RACINE_PROJETS, projetDuDossier } from './securite.mjs';
 import { ouvrirOrchestre } from './orchestre.mjs';
 import { piloteAvecRelais, consigneRelais, nomCompte } from './relais.mjs';
 import { compte } from './comptes.mjs';
@@ -54,9 +54,9 @@ surveillerMemoire((m) => {
 /** Sessions sauvegardées qui ne tournent plus (serveur redémarré entre-temps). */
 export const interrompues = () => listerInterrompues(new Set(sessions.keys()));
 
-// Le projet est le premier dossier sous la racine : une discussion dans une copie de travail (<projet>/.worktrees/…)
-// reste rangée sous son projet.
-const projetDe = (s) => path.relative(RACINE_PROJETS, s.dossier).split(path.sep)[0] || '.';
+// Le projet est le premier dossier sous la racine ; une discussion dans une copie de travail reste rangée sous son
+// projet (securite.mjs, projetDuDossier).
+const projetDe = (s) => projetDuDossier(s.dossier) || '.';
 
 function resume(s) {
   return {
@@ -101,6 +101,9 @@ export function emetteurDe(s) {
 export function listerVivantes() {
   return [...sessions.values()].filter((s) => !s.etat.ferme).map(resume);
 }
+
+/** Discussions de ce dossier même qui sont en plein tour (voir « Ramener » d'une copie, ordres-methode.mjs). */
+export const occupesDans = (dossier) => [...sessions.values()].filter((s) => !s.etat.ferme && s.etat.occupe && path.resolve(s.dossier) === path.resolve(dossier)).length;
 
 /** Discussions ouvertes, avec outils, qui travaillent dans ce dossier même (pas dans une copie) : voir copies.mjs. */
 export const occupantsDu = (dossier) => [...sessions.values(), ...naissantes.values()].filter((s) => !s.etat.ferme && s.avecOutils && path.resolve(s.dossier) === path.resolve(dossier)).length;
