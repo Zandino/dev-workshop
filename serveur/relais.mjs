@@ -74,6 +74,7 @@ export function consigneRelais(ancien, journal, motif = 'limite') {
     demande: `Tu prends le relais d'une autre IA (« ${ancien} »), à la demande de l'utilisateur, au milieu de cette conversation.`,
     equipe: `L'utilisateur vient de changer l'équipe d'IA de cette conversation (jusqu'ici : ${ancien}). Tu la rejoins en cours de route.`,
     redemarrage: "Tu reprends une conversation interrompue par un redémarrage du serveur (ce qui était en cours s'est arrêté).",
+    discussion: "L'utilisateur vient de redémarrer cette conversation (l'IA d'avant était peut-être bloquée) : tu la reprends, ce qui était en cours s'est arrêté.",
     dossier: `L'utilisateur vient de ranger cette conversation dans un autre projet (${ancien}) : tu travailles maintenant dans le dossier de ce projet, plus dans l'ancien.`,
   }[motif];
   return [

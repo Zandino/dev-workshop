@@ -18,5 +18,13 @@ if (process.env.DEVWORKSHOP_FAUX_ECRIRE) {
     };
   }
 }
+// DEVWORKSHOP_FAUX_BLOQUER : une demande « bloque-toi » met l'IA au travail sans jamais finir (essai du bouton
+// « Redémarrer la discussion »).
+if (process.env.DEVWORKSHOP_FAUX_BLOQUER) {
+  for (const c of faux.COMPTES) {
+    const avant = faux.comportements[c.id];
+    faux.comportements[c.id] = (texte, recevoir, opts) => (/bloque-toi/i.test(texte) ? recevoir({ t: 'etat', occupe: true }) : avant(texte, recevoir, opts));
+  }
+}
 faux.faux.echoUtilisateur = true;
 await import('../../serveur/index.mjs');

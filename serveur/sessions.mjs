@@ -282,11 +282,12 @@ const equipeDe = (s) => (s.participants ? s.participants.join(', ') : nomDe(s.co
  * compte }`). La nouvelle équipe reçoit l'historique en consigne ; l'ancienne est fermée et ne parle plus ici. Les
  * écrans qui suivent la discussion la reçoivent rejouée : compte, participants et réglages y changent.
  * `ailleurs` : la même équipe repart dans un autre dossier de projet (discussion rangée, demenager-session.mjs) ;
- * `note`, l'information mise dans le fil.
+ * `note`, l'information mise dans le fil. `redemarrage` : la même équipe relancée à la demande (redemarrer-session.mjs),
+ * même en plein travail : le tour en cours est coupé.
  */
-export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {}) {
+export function changerEquipe(id, equipe, { ailleurs = null, note = null, redemarrage = false } = {}) {
   const s = session(id);
-  if (s.etat.occupe) throw new Error('changement_occupe');
+  if (s.etat.occupe && !redemarrage) throw new Error('changement_occupe');
   if (s.demenagement && !ailleurs) throw new Error('discussion_en_rangement'); // demenager-session.mjs
   const salon = Array.isArray(equipe.participants) && equipe.participants.length > 1;
   const autres = listerVivantes().filter((x) => x.id !== s.id).reduce((n, x) => n + (x.participants?.length || 1), 0);
@@ -304,7 +305,7 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
   const memeClaude = !ailleurs && Boolean(equipe.orchestre) && !s.participants && !s.orchestre && s.compte === c.id && Boolean(sessionId);
   const histoire = memeClaude ? null : ailleurs
     ? consigneRelais(`${projetDe(s)} → ${path.relative(RACINE_PROJETS, ailleurs)}`, s.journal, 'dossier')
-    : consigneRelais(equipeDe(s), s.journal, 'equipe');
+    : consigneRelais(equipeDe(s), s.journal, redemarrage ? 'discussion' : 'equipe');
 
   // La nouvelle équipe parle dès sa création (« pret »…) : ses événements attendent qu'elle soit en place, et
   // ceux de l'ancienne (sa fermeture comprise) ne passent plus une fois la génération changée.
@@ -359,6 +360,7 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
   oublierDemandes(s.id);
   oublierDemandesMemoire(s.id);
   remettreTours(s);
+  if (s.etat.occupe) s.emettre({ t: 'etat', occupe: false }); // tour coupé par un redémarrage : plus « au travail »
   s.emettre(note || { t: 'info', code: s.orchestre ? 'equipe_orchestre' : 'equipe', qui: s.participants ? s.participants.join(', ') : nomDe(s.compte) });
   enPlace = true;
   for (const e of enAttente.splice(0)) emettre(e);

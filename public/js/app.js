@@ -21,6 +21,7 @@ import { initAlertes } from './alertes.js';
 import { initAnnonces } from './annonces.js';
 import { initMemoire } from './memoire-discussion.js';
 import { initMethode, majBandeauMethode } from './methode.js';
+import { initRedemarrer, majRedemarrer } from './redemarrer.js';
 
 ajouterTextes({
   fr: {
@@ -57,6 +58,7 @@ function options(select, liste, choisi) {
 function majEntete() {
   $('titre-session').textContent = ecran.projet || t('titre');
   $('fermer-session').hidden = !ecran.session;
+  majRedemarrer(ecran);
   $('retenir').hidden = !ecran.session || ecran.salon || Boolean(ecran.etat.ferme);
   $('memoire').hidden = !ecran.session || Boolean(ecran.etat.ferme);
   // À plusieurs, le modèle est fixé par participant. Choisir une IA dans la liste, en discussion, change son équipe
@@ -344,6 +346,7 @@ function demarrer() {
   initAnnonces({ session: () => ecran.session });
   initMemoire({ session: () => ecran.session });
   initMethode({ session: () => ecran.session });
+  initRedemarrer({ session: () => ecran.session, etat: () => ecran.etat });
   razJauge();
   majEntete();
   if (jetonInitial()) connecter();

@@ -186,7 +186,7 @@ const TRAITEMENTS = {
   },
   tour: surTour,
   // Les champs de l'événement (de, vers…) complètent le texte : « {de} a atteint sa limite : {vers} prend le relais ».
-  info: (e) => ajouter(h('div.fin-tour' + (['relais_aucun', 'participant_quota_seul'].includes(e.code) ? '.echec' : ''), {}, (e.auteur ? e.auteur.nom + ' · ' : '') + t('info_' + e.code, e) + (e.detail ? ` (${e.detail})` : ''))),
+  info: (e) => ajouter(h('div.fin-tour' + (['relais_aucun', 'participant_quota_seul'].includes(e.code) ? '.echec' : ''), {}, (e.auteur ? e.auteur.nom + ' · ' : '') + t('info_' + e.code + (e.code === 'discussion_redemarree' && e.coupe ? '_coupe' : ''), e) + (e.detail ? ` (${e.detail})` : ''))),
   // Vérification en fin de tour (serveur/verification.mjs) : ce qui a été vérifié, ce qui ne va pas, la capture.
   verification: (e) => {
     if (e.statut === 'en_cours' || e.statut === 'fin') return; // en cours, ou rien eu à vérifier : pas de carte

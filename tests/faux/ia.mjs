@@ -32,7 +32,7 @@ export const tuerLesPlusGros = () => [];
 export const aLibererPour = () => 0;
 
 // --- fournisseurs
-export const ouvertures = []; // { compte, consigne }
+export const ouvertures = []; // { compte, consigne, reprise }
 export const envois = []; // { compte, texte }
 export const fermetures = []; // compte
 /** comportements[compte](texte, recevoir, options d'ouverture) : ce que dit l'IA de ce compte à chaque message reçu. */
@@ -43,7 +43,7 @@ export const etatDuCompte = async () => ({ connecte: true });
 
 function piloteFaux(opts, recevoir) {
   const id = opts.compte.id;
-  ouvertures.push({ compte: id, consigne: opts.consigne || '' });
+  ouvertures.push({ compte: id, consigne: opts.consigne || '', reprise: opts.reprise || null });
   return {
     envoyer(texte) {
       envois.push({ compte: id, texte });

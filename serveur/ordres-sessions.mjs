@@ -6,6 +6,7 @@ import { mkdirSync, existsSync } from 'node:fs';
 import { session, fermerSession, ouvrirSession, listerVivantes, interrompues, changerEquipe, renommerSession } from './sessions.mjs';
 import { renameSession } from '@anthropic-ai/claude-agent-sdk';
 import { demenagerSession, verifierDemenageable } from './demenager-session.mjs';
+import { redemarrerSession } from './redemarrer-session.mjs';
 import { preparerParticipants } from './salon.mjs';
 import { deplacerSession, enDeplacement } from './deplacer-session.mjs';
 import { NOM_PROJET } from './projets.mjs';
@@ -94,6 +95,12 @@ export function ordresSessions(envoyer, general, corbeille, attacher) {
       if (!/^[0-9a-f-]{36}$/.test(id)) throw new Error('session_inconnue');
       await renameSession(id, titre, { dir: await dossierEnregistre(projet, m.copie) });
       await historique(projet);
+    },
+
+    // Redémarrer une discussion ouverte bloquée : son IA seule est relancée, rien d'autre (redemarrer-session.mjs).
+    async redemarrer_session(m) {
+      await redemarrerSession(String(m.session || ''));
+      general();
     },
 
     oublier_interrompue(m) {
