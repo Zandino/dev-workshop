@@ -175,7 +175,8 @@ async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, rep
       e.memoireRedonnee = true;
       s.prefixeMemoire = null;
     }
-    suivreEvenement(s, e); // messages entre discussions (entre-discussions.mjs)
+    // Messages entre discussions (entre-discussions.mjs) ; une demande d'accord réglée d'elle-même s'arrête là.
+    if (suivreEvenement(s, e)) return;
     suivreVerification(s, e); // vérification en fin de tour (verification.mjs)
     if (e.t === 'etat') Object.assign(s.etat, { ...e, t: undefined });
     if (e.t === 'pret') Object.assign(s.etat, { sessionId: e.sessionId || s.etat.sessionId, mode: e.mode });

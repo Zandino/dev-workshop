@@ -5,9 +5,12 @@
 // Garde-fous :
 // - au plus MAX_SAUTS messages par échange parti d'une demande de la personne ; au-delà, rien ne part et elle est
 //   prévenue ;
-// - un message venu d'ailleurs est traité tout de suite, quel que soit le mode de la discussion (choix de
-//   l'utilisateur du 07/12/2026, qui retire la carte ✋ « Message de … : le traiter ? » posée par l'audit du
-//   22/11/2026) ; ses demandes d'accord d'outil et ses questions te parviennent comme d'habitude ;
+// - les IA exécutent entre elles sans te demander (choix de l'utilisateur du 07/12/2026, qui retire la carte ✋
+//   « Message de … : le traiter ? » posée par l'audit du 22/11/2026) : un message venu d'ailleurs est traité tout de
+//   suite, et les demandes d'accord d'outil de ce tour-là passent d'elles-mêmes (« accordAuto »). Restent : les
+//   questions et la sortie du mode plan (une vraie décision te parvient toujours), les refus des règles d'accord du
+//   projet (regles-accord.mjs,
+//   tranchés avant toute demande) et la limite de messages par échange ;
 // - le texte d'un message est cité dans les historiques : il ne peut pas s'y faire passer pour toi.
 // Les tours sont comptés (demandés / finis) : une demande tapée pendant qu'un message est traité ne lui vole pas sa
 // réponse, et un relais sur limite d'abonnement n'y met pas fin trop tôt.
@@ -218,13 +221,36 @@ function finDeTour(s) {
   setTimeout(() => distribuer(s), 0); // après l'événement en cours : la session doit d'abord se voir libre
 }
 
+// Ce qui revient toujours à l'écran, même entre IA : leurs questions, le plan d'une discussion en mode plan (l'accepter
+// la ferait passer à l'exécution) et les instructions de mémoire qu'elles proposent.
+const JAMAIS_AUTO = /^(AskUserQuestion|ExitPlanMode|MemoireInstructions)/;
+
+/**
+ * Une demande d'accord faite pendant le tour d'un message venu d'une autre discussion (ou de la réponse à un des siens,
+ * ou de la suite d'une question posée pendant) : elle passe d'elle-même, les IA exécutent entre elles sans te demander.
+ * Une demande faite pendant un tour à toi te revient comme avant.
+ */
+function accordAuto(s, e) {
+  const l = s.livraison;
+  if (!l || (s.toursFinis || 0) !== l.numero - 1) return false;
+  if (l.x.genre === 'reponse_question' && !l.x.suite) return false; // ta réponse à une question posée dans un de tes tours
+  return !e.questions && !JAMAIS_AUTO.test(String(e.outil || ''));
+}
+
 /**
  * Appelée par sessions.mjs au début de chaque événement d'une session. Un message remis s'affiche avec son origine
  * (et sans l'en-tête destiné à l'IA) ; la réponse est recueillie au fil de son tour (le journal, lui, est borné) et
- * renvoyée à l'envoyeuse à la fin de ce tour-là.
+ * renvoyée à l'envoyeuse à la fin de ce tour-là. Rend true pour une demande d'accord réglée d'elle-même
+ * (« accordAuto ») : elle ne doit ni s'afficher, ni lever la main ✋, ni rester dans le journal.
  */
 export function suivreEvenement(s, e) {
   s.dernierEvenement = Date.now();
+  if (e.t === 'permission' && accordAuto(s, e)) {
+    const pilote = s.pilote;
+    // Après l'événement en cours : le pilote (salon, orchestre) note d'abord qui l'a demandée.
+    queueMicrotask(() => pilote?.repondrePermission?.(e.id, { decision: 'autoriser' }));
+    return true;
+  }
   if (e.t === 'utilisateur') {
     s.toursDemandes = (s.toursDemandes || 0) + 1;
     if (s.prochainDe) {

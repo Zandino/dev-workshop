@@ -44,18 +44,33 @@ export const etatDuCompte = async () => ({ connecte: true });
 function piloteFaux(opts, recevoir) {
   const id = opts.compte.id;
   ouvertures.push({ compte: id, consigne: opts.consigne || '', reprise: opts.reprise || null });
+  // `demanderAccord(outil)` : une demande d'accord comme celles de Claude, qui rend la décision une fois répondue.
+  const accords = new Map();
+  let n = 0;
+  const avecAccords = { ...opts, demanderAccord: (outil, entree = {}) => new Promise((r) => {
+    const pid = `${id}-accord-${(n += 1)}`;
+    accords.set(pid, r);
+    recevoir({ t: 'permission', id: pid, outil, entree });
+  }) };
   return {
     envoyer(texte) {
       envois.push({ compte: id, texte });
       if (faux.echoUtilisateur) recevoir({ t: 'utilisateur', texte }); // comme Claude : la demande revient au fil
-      setTimeout(() => comportements[id]?.(texte, recevoir, opts), 5);
+      setTimeout(() => comportements[id]?.(texte, recevoir, avecAccords), 5);
     },
     fermer() { fermetures.push(id); },
     interrompre: async () => {},
     reglerMode: async () => {},
     reglerModele: async () => {},
     reglerEffort: async () => {},
-    repondrePermission: () => false,
+    repondrePermission(pid, { decision }) {
+      const r = accords.get(pid);
+      if (!r) return false;
+      accords.delete(pid);
+      recevoir({ t: 'permission_fin', id: pid });
+      r(decision);
+      return true;
+    },
   };
 }
 export const ouvrir = piloteFaux; // fournisseurs/claude.mjs (la cheffe de l'orchestre)

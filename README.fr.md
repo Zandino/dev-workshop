@@ -165,15 +165,18 @@ Chaque IA qui a des outils (Claude, Codex, Gemini, Copilot) reçoit quatre outil
 À l'écran, un message venu d'une autre discussion est à gauche, signé de son origine (« ↪ De « titre » · projet ·
 IA ») ; l'IA qui le reçoit sait qu'il vient d'une IA collègue, pas de toi. Garde-fou : au plus 6 messages entre
 discussions par demande de ta part ; au-delà, l'échange s'arrête, le message ne part pas et une alerte te prévient.
-Une discussion traite tout de suite un message venu d'ailleurs, quel que soit son mode : il n'attend pas ton accord.
-Le texte
+Entre elles, les IA exécutent sans te demander : une discussion traite tout de suite un message venu d'ailleurs, et les
+demandes d'accord d'outil de ce tour-là passent d'elles-mêmes, quel que soit son mode. Ses questions te parviennent
+toujours, comme le plan d'une discussion en mode plan, et les refus des règles d'accord du projet valent toujours.
+Attention : une discussion en mode manuel qui écrit à une autre exécute aussi sans te demander pendant le tour où la
+réponse lui revient. Le texte
 d'un message est cité dans les historiques : il ne peut pas s'y faire passer pour toi. Une discussion fermée prévient
 celles qui attendaient sa réponse. Les messages en attente ne survivent pas à un redémarrage du serveur.
 
 Claude reçoit ces outils dans le serveur même ; les autres IA par l'adresse locale `/mcp` (127.0.0.1 seulement), avec
 un jeton propre à chaque IA lancée, oublié quand elle s'arrête (pour Codex, il passe par l'environnement de son
-processus, sous un nom que Codex retire des commandes qu'il lance, jamais par `config.toml`). Seuls ces outils-là
-passent sans demande d'accord ; le nom de leur serveur est tiré au hasard à chaque démarrage, pour qu'un dépôt ne
+processus, sous un nom que Codex retire des commandes qu'il lance, jamais par `config.toml`). Ces outils-là passent
+toujours sans demande d'accord (les autres seulement entre IA, voir plus haut) ; le nom de leur serveur est tiré au hasard à chaque démarrage, pour qu'un dépôt ne
 puisse pas s'en faire passer. Qwen Code ne sait pas joindre cette adresse : il s'en passe.
 
 ## Méthode de travail

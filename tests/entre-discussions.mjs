@@ -1,6 +1,6 @@
 // Essai des échanges entre discussions (entre-discussions.mjs, outils-discussions.mjs) par l'adresse locale /mcp, comme
 // les appelle Codex ou Gemini : jetons, liste et lecture, remise d'un message (tout de suite ou en attente, sans ton
-// accord, quel que soit le mode), réponse renvoyée à l'envoyeuse même sur un long journal, demande de
+// accord : les demandes d'accord de ce tour-là passent d'elles-mêmes, pas les questions), réponse renvoyée à l'envoyeuse même sur un long journal, demande de
 // la personne tapée pendant un message, relais sur limite, questions, limite d'allers-retours, fermeture.
 // Les discussions sont simulées (pilotes factices qui mettent les demandes en file, comme Claude) : ni IA ni serveur.
 //   DEVWORKSHOP_ROOT=<dossier> DEVWORKSHOP_CONFIG=<dossier> node tests/entre-discussions.mjs
@@ -22,8 +22,9 @@ const sessions = new Map();
 function discussion(id, titre, projet) {
   const s = { id, titre, projet, compte: 'faux', participants: null, etat: { occupe: false, ferme: false, mode: 'default' }, attente: new Set(), journal: [], recus: [], file: [], retenir: false };
   for (let i = 0; i < 30; i += 1) s.journal.push({ t: 'info', code: 'ancien' });
+  s.autorisees = [];
   s.emettre = (e) => {
-    suivreEvenement(s, e);
+    if (suivreEvenement(s, e)) return; // demande d'accord réglée d'elle-même : ni carte ni journal
     if (e.t === 'etat') Object.assign(s.etat, { ...e, t: undefined });
     if (e.t === 'permission') s.attente.add(e.id);
     if (e.t === 'permission_fin') s.attente.delete(e.id);
@@ -42,6 +43,11 @@ function discussion(id, titre, projet) {
     if (s.file.length) demarrer(); // tour suivant, sans nouvel « occupé » (comme Claude)
   };
   s.pilote = {
+    repondrePermission(id, { decision }) {
+      s.autorisees.push([id, decision]);
+      s.emettre({ t: 'permission_fin', id });
+      return true;
+    },
     envoyer(texte) {
       s.recus.push(texte);
       s.emettre({ t: 'utilisateur', texte });
@@ -161,8 +167,9 @@ for (let i = 0; i < 8; i += 1) {
 noter('6 messages par échange (3 dans un même tour compris), le 7e est arrêté', partis === 6 && dernier.includes('Limite') && A.journal.some((e) => e.code === 'echange_limite'), `${partis} partis`);
 await pause(1500);
 
-// 7. Un message venu d'ailleurs est traité tout de suite, même en « tout autoriser » : plus de carte ✋ (choix de
-// l'utilisateur du 07/12/2026).
+// 7. Entre IA, rien ne te demande d'accord : en « tout autoriser » comme en manuel, le message est traité tout de suite,
+// et les demandes d'accord d'outil de ce tour-là passent d'elles-mêmes ; les questions te parviennent toujours, et une
+// demande faite pendant un de tes tours aussi (choix de l'utilisateur du 07/12/2026).
 C.etat.mode = 'bypassPermissions';
 A.emettre({ t: 'utilisateur', texte: 'Encore une demande' });
 A.emettre({ t: 'etat', occupe: false });
@@ -170,6 +177,27 @@ const r3 = await outil(dwA.jeton, 'envoyer_message', { id: 'cccccccc', message: 
 noter('tout autoriser : traité tout de suite, aucune carte ✋', r3.includes('le traite maintenant') && C.recus.length === 1 && C.recus[0].includes('> Lance le script') && !C.journal.some((e) => e.t === 'permission') && !C.attente.size, r3);
 await pause(200);
 C.etat.mode = 'default';
+C.retenir = true; // son tour dure : elle demande des accords pendant
+await outil(dwA.jeton, 'envoyer_message', { id: 'cccccccc', message: 'Lance les essais' });
+C.emettre({ t: 'permission', id: 'outil-1', outil: 'Bash', entree: { command: 'npm test' } });
+C.emettre({ t: 'permission', id: 'outil-2', outil: 'Write', auteur: { nom: 'GPT' }, entree: { file_path: 'a.txt' } });
+C.emettre({ t: 'permission', id: 'question-1', outil: 'AskUserQuestion', questions: true, entree: { questions: [] } });
+C.emettre({ t: 'permission', id: 'memoire-1', outil: 'MemoireInstructions', entree: {} });
+C.emettre({ t: 'permission', id: 'plan-1', outil: 'ExitPlanMode', entree: { plan: 'Étapes' } });
+await pause(0);
+noter('mode manuel, message venu d’ailleurs : ses demandes d’outil passent d’elles-mêmes, sans carte ni main levée', C.autorisees.map((x) => x.join(':')).join() === 'outil-1:autoriser,outil-2:autoriser' && !C.journal.some((e) => e.t === 'permission' && e.id.startsWith('outil')), JSON.stringify(C.autorisees));
+noter('… ses questions, son plan et ses propositions de mémoire te parviennent toujours', C.attente.has('question-1') && C.attente.has('memoire-1') && C.attente.has('plan-1') && C.attente.size === 3, [...C.attente].join());
+for (const id of ['question-1', 'memoire-1', 'plan-1']) C.emettre({ t: 'permission_fin', id });
+C.finir();
+C.retenir = false;
+await pause(200);
+C.emettre({ t: 'utilisateur', texte: 'Fais-le toi-même' });
+C.emettre({ t: 'permission', id: 'outil-3', outil: 'Bash', entree: { command: 'rm -r build' } });
+await pause(0);
+noter('pendant un de tes tours : la demande d’accord te revient', C.attente.has('outil-3') && C.autorisees.length === 2);
+C.emettre({ t: 'permission_fin', id: 'outil-3' });
+C.emettre({ t: 'etat', occupe: false });
+await pause(200);
 
 // 8. Questions d'une IA autre que Claude : fenêtre marquée par le serveur, une à la fois, réponse en message.
 const avant = B.recus.length;
