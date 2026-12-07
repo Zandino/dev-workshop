@@ -234,7 +234,7 @@ export function brancher(ws, jeton) {
     permission(m) {
       if (!['autoriser', 'toujours', 'refuser'].includes(m.decision)) throw new Error('decision_invalide');
       const s = session(m.session);
-      if (repondreDemande(s.id, String(m.id), m)) return; // question d'une IA autre que Claude, ou message à accepter
+      if (repondreDemande(s.id, String(m.id), m)) return; // question d'une IA autre que Claude
       if (repondreDemandeMemoire(s.id, String(m.id), m)) return; // nouvelles instructions de mémoire proposées par une IA
       s.pilote.repondrePermission(String(m.id), {
         decision: m.decision,

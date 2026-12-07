@@ -49,7 +49,7 @@ Free software, built by the Deltinfo Studio team and published under the Apache 
   busy one as soon as it is free), and its answer comes back to the sender as a new message; nothing waits, so two
   conversations writing to each other never block. Messages are signed with the conversation they come from. At most
   6 messages per request of yours: beyond that the exchange stops, the message is not sent, and an alert tells you. A
-  conversation that acts without asking (allow everything, automatic, accept edits) handles a message from elsewhere only after your approval. The AIs other than Claude
+  message from elsewhere is handled at once, whatever the mode: it does not wait for your approval. The AIs other than Claude
   can also ask you questions in the same tabbed question window as Claude. See README.fr.md, "Entre discussions".
 - **Live team** (right of the conversation, resizable; enlarged over it; or detached into its own window for another
   screen, following the conversation shown in the main window): the conversation as a team call. Each AI and each

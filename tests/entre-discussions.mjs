@@ -1,6 +1,6 @@
 // Essai des échanges entre discussions (entre-discussions.mjs, outils-discussions.mjs) par l'adresse locale /mcp, comme
-// les appelle Codex ou Gemini : jetons, liste et lecture, remise d'un message (tout de suite, en attente, ou après ton
-// accord quand la discussion agit sans demander), réponse renvoyée à l'envoyeuse même sur un long journal, demande de
+// les appelle Codex ou Gemini : jetons, liste et lecture, remise d'un message (tout de suite ou en attente, sans ton
+// accord, quel que soit le mode), réponse renvoyée à l'envoyeuse même sur un long journal, demande de
 // la personne tapée pendant un message, relais sur limite, questions, limite d'allers-retours, fermeture.
 // Les discussions sont simulées (pilotes factices qui mettent les demandes en file, comme Claude) : ni IA ni serveur.
 //   DEVWORKSHOP_ROOT=<dossier> DEVWORKSHOP_CONFIG=<dossier> node tests/entre-discussions.mjs
@@ -161,22 +161,14 @@ for (let i = 0; i < 8; i += 1) {
 noter('6 messages par échange (3 dans un même tour compris), le 7e est arrêté', partis === 6 && dernier.includes('Limite') && A.journal.some((e) => e.code === 'echange_limite'), `${partis} partis`);
 await pause(1500);
 
-// 7. Discussion qui agit sans demander (« tout autoriser ») : un message venu d'ailleurs attend ton accord (audit S1).
+// 7. Un message venu d'ailleurs est traité tout de suite, même en « tout autoriser » : plus de carte ✋ (choix de
+// l'utilisateur du 07/12/2026).
 C.etat.mode = 'bypassPermissions';
 A.emettre({ t: 'utilisateur', texte: 'Encore une demande' });
 A.emettre({ t: 'etat', occupe: false });
 const r3 = await outil(dwA.jeton, 'envoyer_message', { id: 'cccccccc', message: 'Lance le script de nettoyage' });
-const carte = C.journal.findLast((e) => e.t === 'permission');
-noter('tout autoriser : rien n’est exécuté, une carte d’accord ✋ attend', r3.includes('accepter') && C.recus.length === 0 && carte?.outil === 'MessageDiscussion' && C.attente.has(carte.id), r3);
-repondreDemande(C.id, carte.id, { decision: 'autoriser' });
+noter('tout autoriser : traité tout de suite, aucune carte ✋', r3.includes('le traite maintenant') && C.recus.length === 1 && C.recus[0].includes('> Lance le script') && !C.journal.some((e) => e.t === 'permission') && !C.attente.size, r3);
 await pause(200);
-noter('accepté : elle le traite', C.recus.length === 1 && C.recus[0].includes('> Lance le script'));
-await pause(200);
-await outil(dwA.jeton, 'envoyer_message', { id: 'cccccccc', message: 'Supprime le dossier' });
-const carte2 = C.journal.findLast((e) => e.t === 'permission');
-repondreDemande(C.id, carte2.id, { decision: 'refuser' });
-await pause(200);
-noter('refusé : rien n’est exécuté, A est prévenue', C.recus.length === 1 && derniereReponseA().includes('a refusé'), derniereReponseA().slice(0, 120));
 C.etat.mode = 'default';
 
 // 8. Questions d'une IA autre que Claude : fenêtre marquée par le serveur, une à la fois, réponse en message.

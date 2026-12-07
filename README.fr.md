@@ -156,8 +156,8 @@ Chaque IA qui a des outils (Claude, Codex, Gemini, Copilot) reçoit quatre outil
 
 - `discussions` : les autres discussions ouvertes, tous projets confondus (id, projet, titre, IA, état) ;
 - `lire_discussion` : leurs derniers échanges (le texte des demandes et des réponses, pas les résultats d'outils) ;
-- `envoyer_message` : un message à une autre discussion. Libre, elle le traite d'elle-même ; occupée ou en attente de
-  ton accord, dès qu'elle est libre. Sa réponse finale revient ensuite à l'envoyeuse, comme un nouveau message qui la
+- `envoyer_message` : un message à une autre discussion. Libre, elle le traite d'elle-même ; occupée, dès qu'elle est
+  libre. Sa réponse finale revient ensuite à l'envoyeuse, comme un nouveau message qui la
   relance. Rien n'attend : deux discussions qui s'écrivent en même temps ne se bloquent pas ;
 - `poser_question` (IA autres que Claude, qui a la sienne) : la fenêtre de questions à onglets, la même que celle de
   Claude ; la réponse arrive à l'IA comme prochain message.
@@ -165,8 +165,8 @@ Chaque IA qui a des outils (Claude, Codex, Gemini, Copilot) reçoit quatre outil
 À l'écran, un message venu d'une autre discussion est à gauche, signé de son origine (« ↪ De « titre » · projet ·
 IA ») ; l'IA qui le reçoit sait qu'il vient d'une IA collègue, pas de toi. Garde-fou : au plus 6 messages entre
 discussions par demande de ta part ; au-delà, l'échange s'arrête, le message ne part pas et une alerte te prévient.
-Une discussion qui agit sans demander (« tout autoriser », automatique, accepter les modifications) ne traite un message venu
-d'ailleurs qu'après ton accord (✋ « Message de … : le traiter ? ») ; refusé, l'envoyeuse en est prévenue. Le texte
+Une discussion traite tout de suite un message venu d'ailleurs, quel que soit son mode : il n'attend pas ton accord.
+Le texte
 d'un message est cité dans les historiques : il ne peut pas s'y faire passer pour toi. Une discussion fermée prévient
 celles qui attendaient sa réponse. Les messages en attente ne survivent pas à un redémarrage du serveur.
 
