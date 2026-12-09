@@ -25,6 +25,8 @@ const cas = [
   ['relatif sans extension : rien', 'la branche feat/terminal et et/ou', []],
   ['date : rien', 'le 26/11/2026', []],
   ['un seul niveau absolu : rien', 'la racine /tmp suffit', []],
+  ['étiquette ou branche en numéro de version : rien', 'publié en version/1.4.25 et rel/1.4.538.', []],
+  ['extension avec chiffres et lettre : lien', 'voir lib/convert.mp3 et data/x.7z', ['lib/convert.mp3', 'data/x.7z']],
 ];
 for (const [nom, texte, attendu] of cas) {
   const lu = chemins(texte);

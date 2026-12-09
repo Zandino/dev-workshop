@@ -24,34 +24,68 @@ function racineDe(reel) {
   return racines().find((r) => (reel === r || reel.startsWith(r + path.sep)) && !cache(path.relative(r, reel))) || null;
 }
 
+const reelOuNull = (p) => {
+  try { return realpathSync(p); } catch { return null; }
+};
+
+/**
+ * Un chemin relatif absent du projet affiché : les autres projets de la racine qui l'ont, chemins réels permis (rien de
+ * caché, ni les copies de `.dw-copies`). Vécu le 09/12/2026 : une discussion lancée dans un projet travaillait dans ses
+ * projets voisins et citait « src/lib/… » ; 31 liens sur 42 répondaient « introuvable » alors que le fichier existait.
+ */
+function dansLesAutresProjets(relatif, sauf) {
+  let entrees;
+  try { entrees = readdirSync(RACINE_PROJETS, { withFileTypes: true }); } catch { return []; }
+  const trouves = new Set();
+  for (const e of entrees) {
+    if (!e.isDirectory() || e.name.startsWith('.')) continue;
+    const dossier = path.join(RACINE_PROJETS, e.name);
+    if (dossier === sauf) continue;
+    const reel = reelOuNull(path.join(dossier, relatif));
+    if (reel && racineDe(reel)) trouves.add(reel);
+  }
+  return [...trouves].sort();
+}
+
 /**
  * Résout le chemin demandé : « ~/… » depuis le dossier personnel, absolu tel quel, relatif depuis le dossier du projet
- * affiché. Rend le chemin réel, ou lève un code court.
+ * affiché, sinon depuis les autres projets. Rend { reel } ou, si plusieurs projets ont ce chemin, { choix } ; lève
+ * sinon un code court.
  */
-export function resoudreFichier(demande, projet) {
+function resoudre(demande, projet) {
   let brut = String(demande ?? '').trim();
   if (!brut || brut.length > 4096 || brut.includes('\0')) throw new Error('fichier_invalide');
   if (brut === '~' || brut.startsWith('~/')) brut = path.join(homedir(), brut.slice(1));
   else if (!path.isAbsolute(brut)) {
-    if (!projet) throw new Error('fichier_introuvable');
-    brut = path.join(resoudreProjet(String(projet)), brut);
+    const dossier = projet ? resoudreProjet(String(projet)) : null;
+    if (!dossier || !reelOuNull(path.join(dossier, brut))) {
+      const ailleurs = dansLesAutresProjets(brut, dossier);
+      if (ailleurs.length > 1) return { choix: ailleurs };
+      if (!ailleurs.length) throw new Error('fichier_introuvable');
+      return { reel: ailleurs[0] };
+    }
+    brut = path.join(dossier, brut);
   }
-  let reel;
-  try {
-    reel = realpathSync(brut);
-  } catch {
-    throw new Error('fichier_introuvable');
-  }
+  const reel = reelOuNull(brut);
+  if (!reel) throw new Error('fichier_introuvable');
   if (!racineDe(reel)) throw new Error('fichier_interdit');
-  return reel;
+  return { reel };
+}
+
+/** Le chemin réel d'un fichier demandé (premier des projets s'il y en a plusieurs), ou lève un code court. */
+export function resoudreFichier(demande, projet) {
+  const r = resoudre(demande, projet);
+  return r.reel ?? r.choix[0];
 }
 
 /**
  * Prépare l'ouverture : un ticket d'aperçu sur le dossier du fichier (ses images et styles suivent, rien de caché),
- * ou la liste d'un dossier.
+ * la liste d'un dossier, ou les projets entre lesquels choisir (`choix`, chemins complets) quand plusieurs ont le
+ * chemin relatif demandé.
  */
 export function ouvrirFichier(demande, projet) {
-  const reel = resoudreFichier(demande, projet);
+  const { reel, choix } = resoudre(demande, projet);
+  if (choix) return { chemin: String(demande).trim(), dossier: true, choix, entrees: [] };
   const infos = statSync(reel);
   if (infos.isDirectory()) {
     const entrees = readdirSync(reel, { withFileTypes: true })
@@ -93,6 +127,7 @@ export async function montrerFichier(ctx, { chemin }) {
   }
   if (!s.abonnes.size) return `Personne n'affiche cette discussion en ce moment : rien ne s'est ouvert. Donne le chemin ${infos.chemin} dans ta réponse : il y deviendra un lien.`;
   for (const envoyer of s.abonnes) envoyer({ t: 'fichier_ouvert', demande: String(chemin).slice(0, 4096), parIa: true, session: s.id, ...infos });
+  if (infos.choix) return `Plusieurs projets ont ce chemin : ${infos.choix.join(', ')}. L'écran propose de choisir ; donne le chemin complet la prochaine fois.`;
   return `Ouvert dans l'aperçu de l'écran : ${infos.chemin}${infos.dossier ? ' (liste du dossier)' : ''}.`;
 }
 

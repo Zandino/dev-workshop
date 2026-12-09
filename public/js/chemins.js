@@ -1,13 +1,14 @@
 // Chemins de fichiers cités par une IA dans ses messages : ils deviennent des liens qui ouvrent le fichier dans l'aperçu
 // (apercu-fichier.js, serveur/ouvrir-fichier.mjs). Reconnus : « ~/… », un chemin absolu d'au moins deux dossiers,
-// « .devworkshop/… », et un chemin relatif qui a un dossier et une extension (« src/app.js »). Les chemins Windows
+// « .devworkshop/… », et un chemin relatif qui a un dossier et une extension avec au moins une lettre (« src/app.js » ;
+// pas « version/1.4.25 », une étiquette ou une branche, relevé le 09/12/2026). Les chemins Windows
 // (« C:\… », sur le PC) et les adresses web ne sont pas touchés. Le serveur décide de ce qui s'ouvre : un lien vers un
 // fichier absent ou interdit répond par un message, sans rien afficher.
 
 const AVANT = String.raw`(?<=^|[\s(«"'“‘\[])`;
 const CORPS = String.raw`[^\s<>"'\`«»“”‘’()\[\]{}|]+`;
 const MOTIF = new RegExp(
-  `${AVANT}(?:~\\/${CORPS}|\\/(?:[\\w.-]+\\/)+${CORPS}|\\.devworkshop\\/${CORPS}|(?:\\.{1,2}\\/)?[\\w-][\\w.-]*\\/(?:[\\w.-]+\\/)*[\\w-][\\w.-]*\\.[A-Za-z0-9]{1,8})`,
+  `${AVANT}(?:~\\/${CORPS}|\\/(?:[\\w.-]+\\/)+${CORPS}|\\.devworkshop\\/${CORPS}|(?:\\.{1,2}\\/)?[\\w-][\\w.-]*\\/(?:[\\w.-]+\\/)*[\\w-][\\w.-]*\\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,8})`,
   'g',
 );
 const FIN = /[.,;:!?…)\]»”’]+$/; // ponctuation de la phrase, collée au chemin
