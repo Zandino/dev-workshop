@@ -25,7 +25,7 @@ import { listerSkins } from './skins.mjs';
 import { ordresTerminaux } from './terminaux.mjs';
 import { ordresFichier } from './ouvrir-fichier.mjs';
 import { ordresMethode, dossierDeTravail, copieDeReprise, infoCopie } from './ordres-methode.mjs';
-import { supprimerCopie } from './copies.mjs';
+import { supprimerCopie, copieDuChemin } from './copies.mjs';
 
 const NOM_PROJET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$/;
 const MAX_TEXTE = 200_000;
@@ -208,7 +208,9 @@ export function brancher(ws, jeton) {
       const s = session(m.session);
       if (s.demenagement) throw new Error('discussion_en_rangement'); // son IA redémarre ailleurs (demenager-session.mjs)
       // Mémoire changée par la personne depuis : ses IA la reçoivent à jour avec ce message (le fil ne montre que lui).
-      envoyerAvecMemoire(s, messageAvecFichiers(texte, s.dossier, m.fichiers, s.avecOutils));
+      // Discussion dans sa copie de travail : les fichiers joints arrivent dans le projet (fichiers.mjs).
+      const copie = copieDuChemin(s.dossier);
+      envoyerAvecMemoire(s, messageAvecFichiers(texte, s.dossier, m.fichiers, s.avecOutils, copie && path.join(RACINE_PROJETS, copie.projet)));
     },
 
     memoire_lire(m) {

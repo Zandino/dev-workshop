@@ -1,7 +1,7 @@
 // Fichiers joints à une conversation : reçus par morceaux sur le canal (un message y est limité à 1 Mo),
 // rangés dans le projet (.devworkshop/fichiers/), puis signalés à l'IA, qui les lit avec ses propres outils.
 // Une IA sans outils (API) reçoit le contenu des fichiers texte directement dans le message.
-import { appendFileSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export const MAX_FICHIER = 25 * 1024 * 1024;
@@ -75,14 +75,32 @@ export function receptions() {
   };
 }
 
-/** Vérifie les fichiers cités par un message : ils doivent être des fichiers joints de ce projet. */
-function fichiersDuProjet(projet, liste) {
+/** Le fichier joint `chemin` rangé sous `dossier` (dans .devworkshop/fichiers/), chemin complet, ou null. */
+function jointDe(dossier, chemin) {
+  const complet = path.resolve(dossier, String(chemin));
+  const dedans = complet.startsWith(path.join(dossier, SOUS_DOSSIER) + path.sep);
+  return dedans && statSync(complet, { throwIfNoEntry: false })?.isFile() ? complet : null;
+}
+
+/**
+ * Vérifie les fichiers cités par un message : ils doivent être des fichiers joints du dossier de la discussion.
+ * `depuis` : le projet d'une discussion qui travaille dans sa copie (copies.mjs). L'écran range les fichiers joints
+ * dans le projet, l'IA les cherche dans sa copie : ils y sont recopiés. Vécu le 09/12/2026 : sans cela, joindre un
+ * fichier dans une discussion en copie répondait « fichier introuvable ».
+ */
+function fichiersDuProjet(projet, liste, depuis = null) {
   if (!Array.isArray(liste) || !liste.length) return [];
   if (liste.length > MAX_PAR_MESSAGE) throw new Error('trop_de_fichiers');
-  const racine = path.join(projet, SOUS_DOSSIER) + path.sep;
   return liste.map((chemin) => {
-    const complet = path.resolve(projet, String(chemin));
-    if (!complet.startsWith(racine) || !statSync(complet, { throwIfNoEntry: false })?.isFile()) throw new Error('fichier_introuvable');
+    let complet = jointDe(projet, chemin);
+    const source = !complet && depuis ? jointDe(depuis, chemin) : null;
+    if (source) {
+      complet = path.join(projet, path.relative(depuis, source));
+      dossierFichiers(projet); // avec son .gitignore : le fichier ne part pas dans la branche de la copie
+      mkdirSync(path.dirname(complet), { recursive: true });
+      copyFileSync(source, complet);
+    }
+    if (!complet) throw new Error('fichier_introuvable');
     return { chemin: path.relative(projet, complet).split(path.sep).join('/'), complet };
   });
 }
@@ -98,9 +116,10 @@ function texteLisible(complet) {
 /**
  * Le message tel que l'IA le reçoit : le texte de la personne, puis la liste des fichiers joints.
  * `avecOutils` : l'IA lit elle-même les fichiers ; sinon, le contenu des fichiers texte est inclus.
+ * `depuis` : le projet d'origine d'une discussion qui travaille dans sa copie (voir fichiersDuProjet).
  */
-export function messageAvecFichiers(texte, projet, liste, avecOutils) {
-  const fichiers = fichiersDuProjet(projet, liste);
+export function messageAvecFichiers(texte, projet, liste, avecOutils, depuis = null) {
+  const fichiers = fichiersDuProjet(projet, liste, depuis);
   if (!fichiers.length) return texte;
   if (avecOutils) {
     return `${texte}\n\n---\nFichiers joints (dans le dossier du projet, à lire avec tes outils) :\n${fichiers.map((f) => `- ${f.chemin}`).join('\n')}`;
