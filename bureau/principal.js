@@ -7,6 +7,7 @@ const cle = require('./src/cle-ssh');
 const { creerAccueil, creerAtelier, ouvrirDehors } = require('./src/fenetres');
 const { choisirLangue, t, tous } = require('./src/textes');
 const { demanderPort } = require('./src/apercu-port');
+const { brancherMenuContextuel } = require('./src/menu-contextuel');
 const majs = require('./src/mises-a-jour');
 
 const CODE_SOURCE = 'https://github.com/Zandino/dev-workshop';
@@ -175,6 +176,10 @@ app.on('web-contents-created', (_e, contenu) => {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', montrerAccueil);
+  // Clic droit (couper, copier, coller…) dans toutes les fenêtres ; les outils de développement ont le leur.
+  app.on('web-contents-created', (_e, contents) => {
+    if (['window', 'browserView'].includes(contents.getType())) brancherMenuContextuel(contents, t);
+  });
   // Windows n'affiche les notifications d'une application que si elle a un identifiant (celui de l'installeur).
   if (process.platform === 'win32') app.setAppUserModelId('io.github.zandino.devworkshop');
   app.whenReady().then(() => {
