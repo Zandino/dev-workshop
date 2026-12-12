@@ -22,4 +22,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Chromium de Playwright pour la vérification des pages (tests/methode.mjs) : le Chromium du système de la
+      # machine GitHub ne démarre pas sans écran (relevé le 12/12 : « navigateur_injoignable »). Version figée.
+      - run: npx -y playwright@1.66.0 install --with-deps chromium-headless-shell
       - run: bash tests/tout.sh
