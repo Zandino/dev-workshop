@@ -168,7 +168,7 @@ noter('tour sans changement : pas de vérification', !recus.some((x) => x.t === 
 if (chromium()) {
   await tour(true);
   const probleme = await attendre(() => recus.find((x) => x.t === 'verification' && x.statut !== 'en_cours'), 60000);
-  noter('page en erreur : vérification « problème » avec l’erreur JavaScript', probleme?.statut === 'probleme' && probleme.pages[0].erreurs.some((x) => /panier cassé/.test(x)), JSON.stringify(probleme?.pages));
+  noter('page en erreur : vérification « problème » avec l’erreur JavaScript', probleme?.statut === 'probleme' && probleme.pages[0].erreurs.some((x) => /panier cassé/.test(x)), JSON.stringify({ navigateur: chromium(), statut: probleme?.statut, pages: probleme?.pages, sauts: probleme?.sauts }));
   noter('capture jointe et gardée hors du suivi Git', probleme?.image?.type === 'image/png' && existsSync(path.join(c2.chemin, '.devworkshop', 'preuves')) && !git(c2.chemin, 'status', '--porcelain').includes('preuves'));
   noter('l’IA reçoit le rapport, marqué comme venant de la vérification', envoyes.length === 1 && envoyes[0].startsWith(MARQUE) && s.prochainDe?.genre === 'verification');
   recus.length = 0;
