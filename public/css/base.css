@@ -62,7 +62,7 @@
   --surface: rgba(0, 0, 0, 0.04); --surface-2: rgba(0, 0, 0, 0.07); --surface-3: rgba(0, 0, 0, 0.12); --surface-pleine: #ffffff;
   --creux: rgba(0, 0, 0, 0.05); --trait: rgba(0, 0, 0, 0.08); --trait-fort: rgba(0, 0, 0, 0.14);
   --texte: #1d1d1f; --texte-2: #27272a; --texte-doux: #5c5c66; --accent-texte: #3047c9; --plein: #1d1d1f; --sur-plein: #ffffff;
-  --vert-texte: #146c2e; --rouge-texte: #c4153a; --orange-texte: #8f5400; --diff-plus-texte: #1a7f37; --diff-moins-texte: #c4153a;
+  --vert-texte: #146c2e; --rouge-texte: #a8102f; --orange-texte: #8f5400; --diff-plus-texte: #1a7f37; --diff-moins-texte: #c4153a;
   --ombre-haute: 0 24px 60px rgba(0, 0, 0, 0.14);
   color-scheme: light;
 }

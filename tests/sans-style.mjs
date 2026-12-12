@@ -10,13 +10,14 @@ import { fileURLToPath } from 'node:url';
 const ici = fileURLToPath(import.meta.url);
 const racineDepot = path.dirname(path.dirname(ici));
 
-/** Relevé du 12/12/2026 sur la branche de refonte : nombre d'usages par fichier, à ne pas dépasser. */
-export const STYLES_FIGES = { 'public/js/equipe.js': 7, 'public/js/jauge.js': 1, 'public/js/saisie.js': 2, 'public/js/terminal.js': 1 };
+/** Relevé du 12/12/2026 sur la branche de refonte : nombre d'usages par fichier, à ne pas dépasser.
+ *  dom.js : faux positif assumé, le style: 'currency' d'Intl.NumberFormat. */
+export const STYLES_FIGES = { 'public/js/equipe.js': 7, 'public/js/jauge.js': 1, 'public/js/saisie.js': 2, 'public/js/terminal.js': 1, 'public/js/dom.js': 1 };
 
 const PAGES = ['public/index.html', 'public/equipe.html', 'bureau/accueil/index.html', 'bureau/accueil/port.html'];
 const DOSSIERS_JS = ['public/js', 'bureau/accueil'];
-/** el.style.x, { style: `…` } passé à h(), setAttribute('style'), cssText. */
-const STYLE_JS = /\.style\.|\bstyle:\s*`|setAttribute\(\s*['"]style['"]|\bcssText\b/g;
+/** el.style.x, el.style[…], el.style = …, Object.assign(el.style, …), { style: … } passé à h(), setAttribute('style'), cssText. */
+const STYLE_JS = /\.style\s*(?:\.|\[|=(?!=))|\bstyle:\s*[`'"]|setAttribute\(\s*['"]style['"]|\bcssText\b|assign\(\s*[\w.]+\.style\b/g;
 
 /** Défauts d'une page HTML : attribut style, balise <style>, script sans src, gestionnaire on…= en ligne. */
 export function defautsPage(html) {
@@ -56,7 +57,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === ici) {
   const resultats = verifierSansStyle();
   // Le garde doit mordre : une page et un fichier fautifs inventés doivent être refusés.
   resultats.push(['le garde voit un style en ligne', defautsPage('<p style="color:red">x</p><script>alert(1)</script><a onclick="x()">').length === 3]);
-  resultats.push(['le garde compte un style posé', usagesStyle("el.style.color = 'red';\nh('p', { style: `x` });") === 2]);
+  resultats.push(['le garde compte un style posé', usagesStyle("el.style.color = 'red';\nh('p', { style: `x` });\nh('p', { style: 'color:red' });\nel.style = 'x';\nel.style['color'] = 'red';\nObject.assign(el.style, { color: 'red' });\nel.setAttribute('style', 'x');") === 7]);
   for (const [nom, ok, detail] of resultats) console.log(`${ok ? 'OK  ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`);
   const echecs = resultats.filter(([, ok]) => !ok).length;
   console.log(`\n${resultats.length - echecs}/${resultats.length} vérifications réussies.`);

@@ -24,7 +24,7 @@
     --surface: rgba(16, 16, 24, 0.03); --surface-2: rgba(16, 16, 24, 0.06); --surface-3: rgba(16, 16, 24, 0.1);
     --creux: rgba(16, 16, 24, 0.04); --trait: rgba(16, 16, 24, 0.08); --trait-fort: rgba(16, 16, 24, 0.16);
     --texte: #18181b; --texte-doux: #5f5f6b;
-    --accent-texte: #3047c9; --vert-texte: #146c2e; --rouge-texte: #c4153a;
+    --accent-texte: #3047c9; --vert-texte: #146c2e; --rouge-texte: #a8102f;
     --ombre-haute: 0 20px 48px rgba(16, 16, 24, 0.16);
     color-scheme: light;
   }
