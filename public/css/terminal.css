@@ -1,9 +1,8 @@
 /* Panneau des terminaux, sous la saisie (terminal.js). Fond sombre dans les deux thèmes, comme les blocs de code. */
-.saisie .ouvrir-terminal { flex: none; width: 36px; height: 36px; padding: 0; color: var(--texte-doux); box-shadow: none; }
-.saisie .ouvrir-terminal svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.saisie .ouvrir-terminal:hover, .saisie .ouvrir-terminal.actif { color: var(--accent); }
+.saisie .ouvrir-terminal svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.saisie .ouvrir-terminal.actif { background: var(--accent-doux); color: var(--accent-texte); }
 
-.panneau-terminal { flex: none; display: flex; flex-direction: column; min-height: 120px; background: var(--code-fond); border-top: 1px solid var(--trait-fort); position: relative; }
+.panneau-terminal { flex: none; display: flex; flex-direction: column; min-height: 120px; background: var(--code-fond); border-top: 1px solid var(--trait); position: relative; }
 .poignee-terminal { position: absolute; top: -4px; left: 0; right: 0; height: 8px; cursor: ns-resize; z-index: 2; touch-action: none; }
 .poignee-terminal:hover { background: var(--accent-doux); }
 

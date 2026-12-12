@@ -10,7 +10,7 @@ ajouterTextes({
     redemarrer_session: 'Redémarrer la discussion',
     redemarrer_confirmer: 'Elle est en train de travailler : son tour en cours sera coupé. Redémarrer la discussion quand même ?',
     redemarrer_en_cours: 'Redémarrage de la discussion…',
-    info_discussion_redemarree: '🔄 Discussion redémarrée : l’IA a été relancée, avec tout l’historique.',
+    info_discussion_redemarree: 'Discussion redémarrée : l’IA a été relancée, avec tout l’historique.',
     info_discussion_redemarree_coupe: '🔄 Discussion redémarrée : le tour en cours a été coupé, l’IA a été relancée avec tout l’historique. Renvoie ta demande si besoin.',
     refus_redemarrage_en_cours: 'Cette discussion est déjà en train de redémarrer.',
   },

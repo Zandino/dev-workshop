@@ -20,8 +20,12 @@
   <div id="bandeau" class="bandeau" hidden data-i18n="connexion_perdue"></div>
 
   <div class="atelier">
-    <aside class="barre">
-      <div class="marque">dev-workshop</div>
+    <aside id="barre-laterale" class="barre">
+      <div class="marque">
+        <span class="logo-marque" data-icone="code"></span>
+        <span class="nom-marque"><strong>Dev Workshop</strong><small data-i18n="marque_sous"></small></span>
+      </div>
+      <button id="ouvrir-recherche" class="recherche" type="button" data-icone="recherche"><span data-i18n="rechercher"></span><kbd id="touche-recherche">Ctrl K</kbd></button>
 
       <section class="extensible">
         <h2 data-i18n="projets"></h2>
@@ -44,28 +48,32 @@
 
 
       <footer>
-        <div class="liens-barre">
+        <nav class="liens-barre">
           <button id="ouvrir-discussions" class="discret" type="button" data-i18n="toutes_discussions"></button>
           <button id="ouvrir-connecteurs" class="discret" type="button" data-i18n="connecteurs"></button>
           <button id="ouvrir-methode" class="discret" type="button" data-i18n="methode"></button>
           <button id="ouvrir-corbeille" class="discret" type="button"><span data-i18n="corbeille"></span> <span id="compte-corbeille" class="nombre"></span></button>
-        </div>
-        <label><span data-i18n="langue"></span><select id="langue"></select></label>
-        <label><span data-i18n="dictee"></span><select id="dictee-moteur"></select></label>
-        <label><span data-i18n="voix_reglage"></span><select id="voix-mode"></select></label>
-        <label><span data-i18n="voix_volume"></span><input id="voix-volume" class="volume-voix" type="range" min="0" max="1" step="0.05"></label>
+        </nav>
+        <details class="reglages-barre">
+          <summary data-i18n="reglages_barre"></summary>
+          <label><span data-i18n="langue"></span><select id="langue"></select></label>
+          <label><span data-i18n="dictee"></span><select id="dictee-moteur"></select></label>
+          <label><span data-i18n="voix_reglage"></span><select id="voix-mode"></select></label>
+          <label><span data-i18n="voix_volume"></span><input id="voix-volume" class="volume-voix" type="range" min="0" max="1" step="0.05"></label>
+        </details>
       </footer>
     </aside>
 
     <main class="scene">
       <header class="entete">
+        <button id="ouvrir-tiroir" class="icone-entete tiroir" type="button" aria-controls="barre-laterale" aria-expanded="false" data-i18n-attr="title:barre_tiroir" data-icone="menu"><span class="lu" data-i18n="barre_tiroir"></span></button>
         <h1 id="titre-session"></h1>
         <!-- Boutons en icônes : le texte reste lu par les lecteurs d'écran et s'affiche en info-bulle. -->
         <button id="nouvelle" class="icone-entete" type="button" data-i18n-attr="title:nouvelle_session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lu" data-i18n="nouvelle_session"></span></button>
         <button id="fermer-session" class="icone-entete" type="button" hidden data-i18n-attr="title:fermer_session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="lu" data-i18n="fermer_session"></span></button>
         <button id="redemarrer-session" class="icone-entete" type="button" hidden data-i18n-attr="title:redemarrer_session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg><span class="lu" data-i18n="redemarrer_session"></span></button>
         <button id="retenir" class="icone-entete" type="button" hidden data-i18n-attr="title:retenir_bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span class="lu" data-i18n="retenir_bouton"></span></button>
-        <button id="memoire" class="bouton-memoire" type="button" hidden data-i18n-attr="title:memoire_bouton"><span aria-hidden="true">🧠</span> <span data-i18n="memoire_court"></span></button>
+        <button id="memoire" class="bouton-memoire" type="button" hidden data-i18n-attr="title:memoire_bouton" data-icone="memoire"><span data-i18n="memoire_court"></span></button>
         <span class="ressort"></span>
         <button id="ouvrir-apercu" class="icone-entete" type="button" data-i18n-attr="title:apercu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M14 4v16"/></svg><span class="lu" data-i18n="apercu"></span></button>
         <button id="ouvrir-direct" class="icone-entete" type="button" data-i18n-attr="title:equipe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg><span class="lu" data-i18n="equipe"></span></button>
@@ -85,16 +93,16 @@
       <footer class="saisie">
         <div id="palette" class="palette" hidden></div>
         <div id="pieces" class="pieces" hidden></div>
-        <button id="joindre" class="joindre" type="button" disabled data-i18n-attr="title:joindre"><span aria-hidden="true">+</span></button>
+        <button id="joindre" class="joindre rond" type="button" disabled data-i18n-attr="title:joindre" data-icone="plus"><span class="lu" data-i18n="joindre"></span></button>
         <input id="fichier-joint" type="file" multiple hidden>
         <textarea id="champ" rows="1" disabled data-i18n-attr="placeholder:saisie"></textarea>
         <label class="pastille-reglage"><span data-i18n="mode"></span><select id="mode"></select></label>
         <label class="pastille-reglage"><span data-i18n="puissance"></span><select id="effort"></select></label>
         <span class="ressort"></span>
-        <button id="ouvrir-terminal" class="ouvrir-terminal" type="button" aria-pressed="false" data-i18n-attr="title:terminal_bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span class="lu" data-i18n="terminal_bouton"></span></button>
-        <button id="dicter" class="dicter" type="button" disabled data-i18n-attr="title:dicter"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span id="dicter-temps" class="temps"></span></button>
+        <button id="ouvrir-terminal" class="ouvrir-terminal rond" type="button" aria-pressed="false" data-i18n-attr="title:terminal_bouton"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M12 15h5"/></svg><span class="lu" data-i18n="terminal_bouton"></span></button>
+        <button id="dicter" class="dicter rond" type="button" disabled data-i18n-attr="title:dicter"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span id="dicter-temps" class="temps"></span></button>
         <button id="arreter" class="danger" type="button" hidden data-i18n="arreter"></button>
-        <button id="envoyer" class="principal" type="button" disabled data-i18n="envoyer"></button>
+        <button id="envoyer" class="principal envoyer rond" type="button" disabled data-i18n-attr="title:envoyer" data-icone="envoyer"><span class="lu" data-i18n="envoyer"></span></button>
       </footer>
       <section id="terminal" class="panneau-terminal" hidden></section>
 

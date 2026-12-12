@@ -83,9 +83,9 @@ function carteAccord(e) {
   const titre = plan ? t('plan_titre') : e.titre || t('perm_titre', { outil: e.outil });
   const detail = plan && e.entree.plan ? markdown(e.entree.plan) : detailOutil(e.outil, e.entree);
   // Le bouton « Refuser » vient en premier : une touche Entrée perdue n'autorise jamais rien.
-  const refuser = h('button', { type: 'button', onclick: () => repondre(e, { decision: 'refuser', motif: motif.value }) }, t('refuser'));
+  const refuser = h('button.refus', { type: 'button', onclick: () => repondre(e, { decision: 'refuser', motif: motif.value }) }, t('refuser'));
   const toujours = e.toujours && !plan ? h('button', { type: 'button', onclick: () => repondre(e, { decision: 'toujours' }) }, t('toujours')) : null;
-  const autoriser = h('button.principal', { type: 'button', onclick: () => repondre(e, { decision: 'autoriser' }) }, plan ? t('approuver') : t('autoriser'));
+  const autoriser = h('button.clair', { type: 'button', onclick: () => repondre(e, { decision: 'autoriser' }) }, plan ? t('approuver') : t('autoriser'));
   return h(
     'section.permission',
     {},

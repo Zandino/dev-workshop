@@ -1,7 +1,7 @@
 // Aperçu à droite : le fichier sur lequel l'IA travaille (page web rendue, image, Markdown, code), qui se
 // rafraîchit à chaque modification. On peut aussi y ouvrir un fichier du projet à la main.
 // Les fichiers arrivent par /apercu/<ticket>/… (ticket demandé sur le canal authentifié, voir serveur/apercu.mjs).
-import { h, markdown } from './dom.js';
+import { h, markdown, icone } from './dom.js';
 import { t, ajouterTextes } from './i18n.js';
 import { dire, ecouter } from './canal.js';
 
@@ -80,7 +80,7 @@ function listeDossier(f) {
     h('a.chemin-fichier', { href: '#', dataset: { chemin: c } }, c)))));
   if (!f.entrees.length) return h('p.vide', {}, t('apercu_dossier_vide'));
   return h('ul.dossier-apercu', {}, f.entrees.map((e) => h('li', {},
-    h('a.chemin-fichier', { href: '#', dataset: { chemin: `${f.chemin.replace(/\/$/, '')}/${e.nom}` } }, (e.dossier ? '📁 ' : '') + e.nom),
+    h('a.chemin-fichier', { href: '#', dataset: { chemin: `${f.chemin.replace(/\/$/, '')}/${e.nom}` } }, e.dossier ? icone('dossier') : null, e.nom),
     e.taille != null ? h('span.taille', {}, ` ${Math.max(1, Math.round(e.taille / 1024))} Ko`) : null)));
 }
 

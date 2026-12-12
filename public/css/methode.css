@@ -7,15 +7,15 @@
 .ligne-copie { justify-content: space-between; font-size: 13px; }
 .liste-copies, .liste-tickets { display: grid; gap: 6px; }
 
-.bandeau-methode { display: grid; gap: 6px; padding: 6px 14px; border-bottom: 1px solid var(--trait); background: var(--surface-2); font-size: 13px; }
+.bandeau-methode { display: grid; gap: 6px; padding: 8px 22px; border-bottom: 1px solid var(--trait); background: transparent; color: var(--texte-doux); font-size: 13px; }
 .ligne-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .ligne-bandeau button, .ligne-bandeau .bouton { padding: 3px 10px; font-size: 12.5px; }
 .etiquette-copie { font-weight: 600; overflow-wrap: anywhere; }
 .etiquette-copie::before { content: '⑂ '; }
 .etat-env { font-weight: 600; }
-.etat-env.pret { color: var(--vert, #1a7f37); }
+.etat-env.pret { color: var(--vert-texte); }
 .etat-env.demarrage { color: var(--texte-doux); }
-.etat-env.arrete { color: var(--rouge); }
+.etat-env.arrete { color: var(--rouge-texte); }
 .verif-en-cours { color: var(--texte-doux); font-style: italic; }
 .proposition-env label { display: grid; gap: 2px; flex: 1; min-width: 260px; }
 .proposition-env input { width: 100%; font-family: var(--mono, monospace); }

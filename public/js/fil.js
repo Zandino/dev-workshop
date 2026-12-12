@@ -10,10 +10,10 @@ ajouterTextes({
   fr: {
     message_de_discussion: '↪ De « {titre} » · {projet} · {qui}', reponse_de_discussion: '↩ Réponse de « {titre} » · {projet} · {qui}',
     info_echange_limite: 'Échanges avec les autres discussions arrêtés ({n} messages pour cette demande) : le message pour « {vers} » n’est pas parti. Relance toi-même si tu veux continuer.',
-    tache_finie: '🤖 Sous-agent « {description} » : terminé (il travaillait en arrière-plan)', tache_echec: '🤖 Sous-agent « {description} » : en échec', tache_arretee: '🤖 Sous-agent « {description} » : arrêté',
+    tache_finie: 'Sous-agent « {description} » : terminé (il travaillait en arrière-plan)', tache_echec: 'Sous-agent « {description} » : en échec', tache_arretee: 'Sous-agent « {description} » : arrêté',
   },
   en: {
-    tache_finie: '🤖 Sub-agent “{description}”: done (it was working in the background)', tache_echec: '🤖 Sub-agent “{description}”: failed', tache_arretee: '🤖 Sub-agent “{description}”: stopped',
+    tache_finie: 'Sub-agent “{description}”: done (it was working in the background)', tache_echec: 'Sub-agent “{description}”: failed', tache_arretee: 'Sub-agent “{description}”: stopped',
     message_de_discussion: '↪ From “{titre}” · {projet} · {qui}', reponse_de_discussion: '↩ Reply from “{titre}” · {projet} · {qui}',
     info_echange_limite: 'Exchanges with other conversations stopped ({n} messages for this request): the message for “{vers}” was not sent. Start again yourself if you want to go on.',
   },
@@ -84,7 +84,7 @@ export function definirSignature(s) {
 function signer() {
   if (!signature || signe) return null;
   signe = true;
-  return h('div.signature', {}, pastilleLogo(signature.compte, signature.nom), h('span', {}, signature.nom));
+  return h('div.signature', {}, pastilleLogo(signature.compte, signature.nom), h('span', {}, signature.nom), h('span.etiquette-ia', {}, t('ia_court')));
 }
 
 /** Le serveur ajoute la liste des fichiers joints au message : à l'écran, on la montre en puces. */

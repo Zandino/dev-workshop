@@ -294,7 +294,7 @@ function dessinerBandeau() {
   if (env?.statut === 'pret') actions.push(h('button.principal', { type: 'button', onclick: () => afficherEnv(env) }, t('env_afficher')), h('a.bouton.discret', { href: adresseEnv(env.ticket), target: '_blank', rel: 'noopener noreferrer' }, t('env_dehors')));
   if (env) actions.push(h('button.discret', { type: 'button', onclick: () => dire({ t: 'env_etat', session: id, journal: true }) || (e.voirJournal = true) }, t('env_journal')));
   if (env && env.statut !== 'arrete') actions.push(h('button.discret', { type: 'button', onclick: () => dire({ t: 'env_arreter', session: id }) }, t('env_arreter')));
-  if (!env || env.statut === 'arrete') actions.push(h('button.discret', { type: 'button', onclick: () => dire({ t: 'env_proposer', session: id }) }, env ? t('env_relancer') : `▶ ${t('env_bouton')}`));
+  if (!env || env.statut === 'arrete') actions.push(h('button.discret', { type: 'button', onclick: () => dire({ t: 'env_proposer', session: id }) }, env ? t('env_relancer') : t('env_bouton')));
   lignes.push(h('div.ligne-bandeau', {},
     env ? h('span.etat-env.' + env.statut, {}, `${t('env_bouton')} : ${env.statut === 'arrete' ? t('env_arrete', { code: env.code != null ? ` (${env.code})` : '' }) : t('env_' + env.statut)}`) : null,
     ...actions,
