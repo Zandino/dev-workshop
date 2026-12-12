@@ -108,7 +108,7 @@ export function scene(style) {
     el('g', { class: 'bulle' }, el('circle', { cx: 124, cy: 20, r: 10, fill: '#fff', stroke: '#ccd' }), el('circle', { cx: 112, cy: 33, r: 3, fill: '#fff', stroke: '#ccd' }),
       el('text', { x: 124, y: 24, 'text-anchor': 'middle', 'font-size': 11, fill: '#557' }, '…')),
     el('text', { class: 'dodo', x: 118, y: 26, 'font-size': 13, fill: '#667' }, 'z z'),
-    el('text', { class: 'sablier', x: 16, y: 26, 'font-size': 16 }, '⏳'),
+    el('text', { class: 'sablier', x: 16, y: 26, 'font-size': 16 }, '⧗'),
     // Bureau et ordinateur, au premier plan
     el('rect', { x: 0, y: 86, width: 160, height: 14, fill: '#8a6a4a' }), el('rect', { x: 0, y: 86, width: 160, height: 2, fill: '#a7835f' }),
     el('g', { class: 'ordinateur' },
