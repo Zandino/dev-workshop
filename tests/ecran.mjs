@@ -8,6 +8,7 @@ import { register } from 'node:module';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import WS from 'ws';
+import { verifierSansStyle } from './sans-style.mjs';
 
 const PORT = Number(process.env.DEVWORKSHOP_PORT) || 5330;
 const projet = process.argv[2] || 'essai';
@@ -40,6 +41,7 @@ const noter = (nom, ok, detail = '') => {
   bilan.push(Boolean(ok));
   console.log(`${ok ? 'OK  ' : 'ÉCHEC'} ${nom}${detail ? ' — ' + detail : ''}`);
 };
+for (const [nom, ok, detail] of verifierSansStyle()) noter(nom, ok, detail);
 async function attendre(condition, ms = 20000) {
   const fin = Date.now() + ms;
   while (Date.now() < fin) {
