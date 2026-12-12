@@ -60,7 +60,7 @@ function blocEtat(s) {
   if (e.installe) {
     return h('div.etat', {}, h('div', {}, t('installer_fini')), e.avertissements.map((a) => h('p.avertissement', {}, t('avert_' + a))));
   }
-  return h('div.etat', {}, e.etape === 'ouvert' ? null : h('span.rond'), t('etape_' + e.etape));
+  return listeEtapes(e.etape) ?? h('div.etat', {}, e.etape === 'ouvert' ? null : h('span.rond'), t('etape_' + e.etape));
 }
 
 function carte(s) {
