@@ -68,7 +68,7 @@ const OUTILS = [
   },
   {
     nom: 'envoyer_message',
-    description: 'Envoie un message (une demande, une information) à une autre discussion ouverte. Si elle est libre, son IA le traite tout de suite d’elle-même ; sinon dès qu’elle a fini (ou dès que l’utilisateur l’accepte, si elle agit sans demander d’accord). Ne bloque pas : sa réponse te parviendra plus tard comme un nouveau message. Donne une demande complète : l’autre IA ne connaît pas ta conversation.',
+    description: 'Envoie un message (une demande, une information) à une autre discussion ouverte. Si elle est libre, son IA le traite tout de suite d’elle-même, sans demander d’accord à l’utilisateur ; sinon dès qu’elle a fini. Ne bloque pas : sa réponse te parviendra plus tard comme un nouveau message. Donne une demande complète : l’autre IA ne connaît pas ta conversation.',
     schema: { id: z.string().describe('id de la discussion (8 premiers caractères suffisent)'), message: z.string().describe('le message, complet et autonome') },
     faire: envoyerMessage,
   },

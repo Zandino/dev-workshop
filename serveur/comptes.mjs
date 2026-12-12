@@ -43,11 +43,13 @@ function nomValide(nom) {
 const fichierCle = (id) => path.join(DOSSIER_CLES, id);
 
 /** Types de comptes qui se connectent par compte (lien à ouvrir), chacun dans son propre dossier. */
-const PAR_CONNEXION = ['claude', 'codex', 'gemini', 'copilot'];
+const PAR_CONNEXION = ['claude', 'codex', 'gemini', 'copilot', 'junie'];
+/** Comptes à dossier propre, mais sans commande de connexion utilisable d'ici : un jeton seulement (Junie). */
+const SANS_LIEN = ['junie'];
 /** Comptes à clé d'API (adresse + modèle) : « api » discute seulement ; « qwen » est un agent avec outils. */
 const PAR_ADRESSE = ['api', 'qwen'];
 /** Comptes dont la clé (ou le jeton) est rangée ici, dans le dossier des clés du serveur. */
-const AVEC_CLE = ['api', 'qwen', 'gemini', 'copilot'];
+const AVEC_CLE = ['api', 'qwen', 'gemini', 'copilot', 'junie'];
 
 /**
  * Une adresse est « locale » quand le texte ne quitte pas le serveur ou le réseau privé de l'entreprise
@@ -73,12 +75,12 @@ export function compte(id) {
 export function listerComptes() {
   return tousLesComptes().map((c) => {
     const vue = { id: c.id, type: c.type, nom: c.nom, defaut: Boolean(c.defaut) };
-    if (PAR_CONNEXION.includes(c.type) && !c.defaut) vue.connectable = true;
+    if (PAR_CONNEXION.includes(c.type) && !SANS_LIEN.includes(c.type) && !c.defaut) vue.connectable = true;
     // Dans une discussion à plusieurs, ces comptes reçoivent ce que disent les autres IA, hors du serveur.
-    if (['codex', 'gemini', 'copilot'].includes(c.type)) vue.externe = true;
+    if (['codex', 'gemini', 'copilot', 'junie'].includes(c.type)) vue.externe = true;
     // Gemini : la connexion par compte Google personnel a été fermée par Google ; une clé d'API Gemini
-    // (AI Studio) fait tourner le même outil. Copilot : un jeton GitHub peut remplacer `copilot login`.
-    if (c.type === 'gemini' || c.type === 'copilot') vue.cle = cleDe(c.id)?.length || 0;
+    // (AI Studio) fait tourner le même outil. Copilot : un jeton GitHub peut remplacer `copilot login`. Junie : jeton seul.
+    if (['gemini', 'copilot', 'junie'].includes(c.type)) vue.cle = cleDe(c.id)?.length || 0;
     if (PAR_ADRESSE.includes(c.type)) {
       const cle = cleDe(c.id);
       Object.assign(vue, { url: c.url, modele: c.modele, externe: !estLocale(c.url), cle: cle ? cle.length : 0 });

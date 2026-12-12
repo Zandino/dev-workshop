@@ -5,8 +5,12 @@
 // Garde-fous :
 // - au plus MAX_SAUTS messages par échange parti d'une demande de la personne ; au-delà, rien ne part et elle est
 //   prévenue ;
-// - une discussion en « tout autoriser » ou en automatique ne traite un message venu d'ailleurs qu'après ton accord
-//   (✋) : elle agirait sinon sans aucune demande, sur l'ordre d'une IA d'un autre projet (audit du 22/11/2026) ;
+// - les IA exécutent entre elles sans te demander (choix de l'utilisateur du 07/12/2026, qui retire la carte ✋
+//   « Message de … : le traiter ? » posée par l'audit du 22/11/2026) : un message venu d'ailleurs est traité tout de
+//   suite, et les demandes d'accord d'outil de ce tour-là passent d'elles-mêmes (« accordAuto »). Restent : les
+//   questions et la sortie du mode plan (une vraie décision te parvient toujours), les refus des règles d'accord du
+//   projet (regles-accord.mjs,
+//   tranchés avant toute demande) et la limite de messages par échange ;
 // - le texte d'un message est cité dans les historiques : il ne peut pas s'y faire passer pour toi.
 // Les tours sont comptés (demandés / finis) : une demande tapée pendant qu'un message est traité ne lui vole pas sa
 // réponse, et un relais sur limite d'abonnement n'y met pas fin trop tôt.
@@ -19,8 +23,6 @@ const envoisParEchange = new Map(); // id d'échange -> messages déjà envoyés
 const MAX_FILE = 10;
 const MAX_MESSAGE = 20_000;
 const MAX_LU = 20_000;
-/** Modes où l'IA agit sans demander : un message venu d'ailleurs y attend ton accord. */
-const MODES_SANS_ACCORD = ['bypassPermissions', 'auto', 'acceptEdits'];
 
 /** Ce que sessions.mjs nous prête : session(id) ou null, toutes(), projetDe(s), equipeDe(s). */
 let acces = { session: () => null, toutes: () => [], projetDe: () => '.', equipeDe: () => '' };
@@ -104,15 +106,12 @@ export function envoyerMessage(ctx, { id, message }) {
   envoisParEchange.set(chaine.id, deja + 1);
   if (envoisParEchange.size > 1000) envoisParEchange.delete(envoisParEchange.keys().next().value); // les plus anciens
   cible.fileDiscussions.push({ genre: 'message', texte, chaine, repondreA: source.id, de: origine(source, ctx) });
-  const tout_de_suite = distribuer(cible);
-  const accord = MODES_SANS_ACCORD.includes(cible.etat.mode)
-    ? 'Elle agit sans demander d’accord : l’utilisateur doit d’abord accepter ton message.'
-    : tout_de_suite ? 'Elle le traite maintenant.' : 'Elle est occupée : elle le traitera dès qu’elle sera libre.';
-  return `Message remis à « ${titreDe(cible)} » (projet ${acces.projetDe(cible)}). ${accord} Sa réponse t’arrivera plus tard, comme un nouveau message : termine ton tour sans l’attendre.`;
+  const quand = distribuer(cible) ? 'Elle le traite maintenant.' : 'Elle est occupée : elle le traitera dès qu’elle sera libre.';
+  return `Message remis à « ${titreDe(cible)} » (projet ${acces.projetDe(cible)}). ${quand} Sa réponse t’arrivera plus tard, comme un nouveau message : termine ton tour sans l’attendre.`;
 }
 
-// --- Demandes à l'écran : questions (IA autres que Claude) et accords pour un message venu d'ailleurs ---
-const demandes = new Map(); // id -> { genre: 'question' | 'accord', session, suite?, x? }
+// --- Questions à l'écran (IA autres que Claude, qui a la sienne) ---
+const demandes = new Map(); // id -> { session, suite }
 
 /** Où renvoyer la réponse d'un tour causé par `x` : l'envoyeuse d'un message, ou celle d'une question posée pendant. */
 const destinationDe = (x) => (x.genre === 'message' ? { repondreA: x.repondreA, chaine: x.chaine } : x.suite || null);
@@ -120,33 +119,20 @@ const destinationDe = (x) => (x.genre === 'message' ? { repondreA: x.repondreA, 
 export function poserQuestion(ctx, { questions: liste }) {
   const s = acces.session(ctx.session);
   if (!s) return 'Ta discussion est fermée.';
-  if ([...demandes.values()].some((d) => d.genre === 'question' && d.session === s.id)) {
+  if ([...demandes.values()].some((d) => d.session === s.id)) {
     return 'Une question attend déjà la réponse de l’utilisateur : termine ton tour, sa réponse t’arrivera.';
   }
   const id = randomUUID();
   // Posée pendant le traitement d'un message venu d'ailleurs : la suite de la réponse ira à son envoyeuse.
   const suite = s.livraison ? destinationDe(s.livraison.x) : null;
   if (s.livraison) s.livraison.question = true;
-  demandes.set(id, { genre: 'question', session: s.id, suite });
+  demandes.set(id, { session: s.id, suite });
   // `questions: true` : seul le serveur décide qu'une demande s'affiche en fenêtre de questions (permissions.js).
   s.emettre({ t: 'permission', id, outil: 'AskUserQuestion', questions: true, entree: { questions: liste }, titre: null, description: null, toujours: false, ...(ctx.auteur ? { auteur: ctx.auteur } : {}) });
   return 'Question affichée à l’utilisateur. Termine ton tour maintenant, sans rien faire qui dépende de sa réponse : elle t’arrivera comme prochain message.';
 }
 
-function demanderAccord(s, x) {
-  if (x.carte) return;
-  const id = randomUUID();
-  x.carte = id;
-  demandes.set(id, { genre: 'accord', session: s.id, x });
-  s.emettre({
-    t: 'permission', id, outil: 'MessageDiscussion', toujours: false,
-    titre: `Message de « ${x.de.titre} » (${x.de.projet}, ${x.de.qui}) : le traiter ?`,
-    description: null,
-    entree: { de: `${x.de.titre} · ${x.de.projet} · ${x.de.qui}`, message: x.texte },
-  });
-}
-
-/** Réponse de l'écran à une de nos demandes ; false si la demande n'est pas la nôtre (accord d'une IA). */
+/** Réponse de l'écran à une de nos questions ; false si la demande n'est pas la nôtre (accord d'une IA). */
 export function repondreDemande(sessionId, id, { decision, reponses }) {
   const d = demandes.get(id);
   if (!d || d.session !== sessionId) return false;
@@ -154,20 +140,11 @@ export function repondreDemande(sessionId, id, { decision, reponses }) {
   const s = acces.session(sessionId);
   if (!s) return true;
   s.emettre({ t: 'permission_fin', id });
-  if (d.genre === 'accord') {
-    if (decision === 'refuser') {
-      s.fileDiscussions = (s.fileDiscussions || []).filter((x) => x !== d.x);
-      repondre(d.x.repondreA, d.x.chaine, s, `(L’utilisateur a refusé que « ${titreDe(s)} » traite ton message.)`);
-    } else {
-      d.x.accepte = true;
-    }
-  } else {
-    const texte = decision !== 'refuser' && reponses && typeof reponses === 'object'
-      ? `Réponses de l’utilisateur à tes questions :\n${Object.entries(reponses).map(([q, r]) => `- ${q}\n  → ${String(r).slice(0, 4000)}`).join('\n')}`
-      : 'L’utilisateur a fermé tes questions sans y répondre : continue sans, ou dis-lui ce qui te bloque.';
-    // En tête de file : c'est la suite directe de ce que l'IA faisait.
-    (s.fileDiscussions ??= []).unshift({ genre: 'reponse_question', texte, chaine: d.suite?.chaine || null, suite: d.suite, de: null });
-  }
+  const texte = decision !== 'refuser' && reponses && typeof reponses === 'object'
+    ? `Réponses de l’utilisateur à tes questions :\n${Object.entries(reponses).map(([q, r]) => `- ${q}\n  → ${String(r).slice(0, 4000)}`).join('\n')}`
+    : 'L’utilisateur a fermé tes questions sans y répondre : continue sans, ou dis-lui ce qui te bloque.';
+  // En tête de file : c'est la suite directe de ce que l'IA faisait.
+  (s.fileDiscussions ??= []).unshift({ genre: 'reponse_question', texte, chaine: d.suite?.chaine || null, suite: d.suite, de: null });
   setTimeout(() => distribuer(s), 0);
   return true;
 }
@@ -175,8 +152,6 @@ export function repondreDemande(sessionId, id, { decision, reponses }) {
 /** Les demandes d'une session tombent (changement d'équipe, fermeture) : plus personne pour y donner suite. */
 export function oublierDemandes(sessionId) {
   for (const [id, d] of demandes) if (d.session === sessionId) demandes.delete(id);
-  const s = acces.session(sessionId);
-  for (const x of s?.fileDiscussions || []) x.carte = null; // la carte d'accord sera reposée
 }
 
 // --- Remise des messages ---
@@ -208,13 +183,8 @@ const toursEnCours = (s) => (s.toursDemandes || 0) - (s.toursFinis || 0);
 function distribuer(s) {
   if (!s.fileDiscussions?.length || s.etat.ferme || s.livraison || s.etat.occupe || s.attente.size || s.demenagement || s.relais) return false;
   if (toursEnCours(s) > 0) return false; // une demande de la personne attend encore son tour
-  const x = s.fileDiscussions[0];
-  if (x.genre === 'message' && !x.accepte && MODES_SANS_ACCORD.includes(s.etat.mode)) {
-    demanderAccord(s, x);
-    return false;
-  }
   if (!assezPour(1)) return false; // réessayé plus tard (voir plus haut)
-  s.fileDiscussions.shift();
+  const x = s.fileDiscussions.shift();
   // Son tour sera le prochain demandé : il finit quand `toursFinis` atteint `numero`.
   s.livraison = { x, numero: (s.toursDemandes || 0) + 1, textes: [] };
   s.chaine = x.chaine;
@@ -251,13 +221,36 @@ function finDeTour(s) {
   setTimeout(() => distribuer(s), 0); // après l'événement en cours : la session doit d'abord se voir libre
 }
 
+// Ce qui revient toujours à l'écran, même entre IA : leurs questions, le plan d'une discussion en mode plan (l'accepter
+// la ferait passer à l'exécution) et les instructions de mémoire qu'elles proposent.
+const JAMAIS_AUTO = /^(AskUserQuestion|ExitPlanMode|MemoireInstructions)/;
+
+/**
+ * Une demande d'accord faite pendant le tour d'un message venu d'une autre discussion (ou de la réponse à un des siens,
+ * ou de la suite d'une question posée pendant) : elle passe d'elle-même, les IA exécutent entre elles sans te demander.
+ * Une demande faite pendant un tour à toi te revient comme avant.
+ */
+function accordAuto(s, e) {
+  const l = s.livraison;
+  if (!l || (s.toursFinis || 0) !== l.numero - 1) return false;
+  if (l.x.genre === 'reponse_question' && !l.x.suite) return false; // ta réponse à une question posée dans un de tes tours
+  return !e.questions && !JAMAIS_AUTO.test(String(e.outil || ''));
+}
+
 /**
  * Appelée par sessions.mjs au début de chaque événement d'une session. Un message remis s'affiche avec son origine
  * (et sans l'en-tête destiné à l'IA) ; la réponse est recueillie au fil de son tour (le journal, lui, est borné) et
- * renvoyée à l'envoyeuse à la fin de ce tour-là.
+ * renvoyée à l'envoyeuse à la fin de ce tour-là. Rend true pour une demande d'accord réglée d'elle-même
+ * (« accordAuto ») : elle ne doit ni s'afficher, ni lever la main ✋, ni rester dans le journal.
  */
 export function suivreEvenement(s, e) {
   s.dernierEvenement = Date.now();
+  if (e.t === 'permission' && accordAuto(s, e)) {
+    const pilote = s.pilote;
+    // Après l'événement en cours : le pilote (salon, orchestre) note d'abord qui l'a demandée.
+    queueMicrotask(() => pilote?.repondrePermission?.(e.id, { decision: 'autoriser' }));
+    return true;
+  }
   if (e.t === 'utilisateur') {
     s.toursDemandes = (s.toursDemandes || 0) + 1;
     if (s.prochainDe) {

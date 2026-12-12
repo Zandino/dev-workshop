@@ -98,6 +98,7 @@ fournisseur s'ouvre dans le navigateur, et l'outil officiel range la connexion d
 | Claude (autres comptes) | Claude Code, `CLAUDE_CONFIG_DIR` | lien, puis code à coller | lien essayé, connexion complète non |
 | ChatGPT | `codex app-server`, `CODEX_HOME` | lien + code à saisir sur la page | lien essayé, aucun tour réel |
 | Gemini | `gemini --acp`, `GEMINI_CLI_HOME` | lien, puis code à coller | lien essayé, aucun tour réel |
+| Junie (JetBrains) | `junie --acp=true`, `JUNIE_HOME` | jeton Junie (junie.jetbrains.com/cli) | protocole essayé, aucun tour réel |
 
 Ces trois outils **agissent** (fichiers, commandes). Par défaut (mode manuel), chaque action revient à l'écran pour
 accord. Le mode se choisit session par session : manuel, automatique (Claude : un classifieur valide et ne demande
@@ -155,8 +156,8 @@ Chaque IA qui a des outils (Claude, Codex, Gemini, Copilot) reçoit quatre outil
 
 - `discussions` : les autres discussions ouvertes, tous projets confondus (id, projet, titre, IA, état) ;
 - `lire_discussion` : leurs derniers échanges (le texte des demandes et des réponses, pas les résultats d'outils) ;
-- `envoyer_message` : un message à une autre discussion. Libre, elle le traite d'elle-même ; occupée ou en attente de
-  ton accord, dès qu'elle est libre. Sa réponse finale revient ensuite à l'envoyeuse, comme un nouveau message qui la
+- `envoyer_message` : un message à une autre discussion. Libre, elle le traite d'elle-même ; occupée, dès qu'elle est
+  libre. Sa réponse finale revient ensuite à l'envoyeuse, comme un nouveau message qui la
   relance. Rien n'attend : deux discussions qui s'écrivent en même temps ne se bloquent pas ;
 - `poser_question` (IA autres que Claude, qui a la sienne) : la fenêtre de questions à onglets, la même que celle de
   Claude ; la réponse arrive à l'IA comme prochain message.
@@ -164,16 +165,72 @@ Chaque IA qui a des outils (Claude, Codex, Gemini, Copilot) reçoit quatre outil
 À l'écran, un message venu d'une autre discussion est à gauche, signé de son origine (« ↪ De « titre » · projet ·
 IA ») ; l'IA qui le reçoit sait qu'il vient d'une IA collègue, pas de toi. Garde-fou : au plus 6 messages entre
 discussions par demande de ta part ; au-delà, l'échange s'arrête, le message ne part pas et une alerte te prévient.
-Une discussion qui agit sans demander (« tout autoriser », automatique, accepter les modifications) ne traite un message venu
-d'ailleurs qu'après ton accord (✋ « Message de … : le traiter ? ») ; refusé, l'envoyeuse en est prévenue. Le texte
+Entre elles, les IA exécutent sans te demander : une discussion traite tout de suite un message venu d'ailleurs, et les
+demandes d'accord d'outil de ce tour-là passent d'elles-mêmes, quel que soit son mode. Ses questions te parviennent
+toujours, comme le plan d'une discussion en mode plan, et les refus des règles d'accord du projet valent toujours.
+Attention : une discussion en mode manuel qui écrit à une autre exécute aussi sans te demander pendant le tour où la
+réponse lui revient. Le texte
 d'un message est cité dans les historiques : il ne peut pas s'y faire passer pour toi. Une discussion fermée prévient
 celles qui attendaient sa réponse. Les messages en attente ne survivent pas à un redémarrage du serveur.
 
 Claude reçoit ces outils dans le serveur même ; les autres IA par l'adresse locale `/mcp` (127.0.0.1 seulement), avec
 un jeton propre à chaque IA lancée, oublié quand elle s'arrête (pour Codex, il passe par l'environnement de son
-processus, sous un nom que Codex retire des commandes qu'il lance, jamais par `config.toml`). Seuls ces outils-là
-passent sans demande d'accord ; le nom de leur serveur est tiré au hasard à chaque démarrage, pour qu'un dépôt ne
+processus, sous un nom que Codex retire des commandes qu'il lance, jamais par `config.toml`). Ces outils-là passent
+toujours sans demande d'accord (les autres seulement entre IA, voir plus haut) ; le nom de leur serveur est tiré au hasard à chaque démarrage, pour qu'un dépôt ne
 puisse pas s'en faire passer. Qwen Code ne sait pas joindre cette adresse : il s'en passe.
+
+## Méthode de travail
+
+Plusieurs IA qui travaillent en même temps sur un projet, et qui vérifient elles-mêmes leur travail avant de te le
+rendre. Bouton « Méthode de travail » en bas de la barre (réglages du serveur), et bloc « Méthode de ce projet » dans
+les réglages d'un projet. Les défauts marchent sans rien régler :
+
+| Réglage | Défaut | Ce que ça fait |
+| --- | --- | --- |
+| Copie Git par discussion | dès qu'une autre discussion y travaille | la discussion travaille dans `<racine>/.dw-copies/<projet>/dw-<nom>-<id>`, sur sa branche `dw/<nom>-<id>`, partie du dernier commit ; `node_modules` relié, fichiers `.env` copiés. Hors du dossier du projet : ses outils ne voient pas les copies (Vitest lancé dans le projet y trouvait sinon les essais de chaque copie) |
+| Environnement d'essai | sur demande | le serveur de développement du projet, lancé dans le dossier de la discussion, sur un port libre, vu à l'adresse `http://e-<ticket>.localhost:<port>/` |
+| Vérification en fin de tour | légère (la page seulement) | après un tour qui a changé des fichiers : la page d'essai chargée dans Chromium sans écran (erreurs JavaScript, console, requêtes en échec, capture) ; au niveau « complet », aussi la commande d'essais réglée pour le projet |
+| Corrections automatiques | 2 par demande | les problèmes trouvés sont renvoyés à l'IA, au plus ce nombre de fois par message de la personne |
+| Preuves | captures | captures (et vidéo au choix) gardées dans `.devworkshop/preuves/` du dossier de la discussion, hors du suivi Git |
+| Compétences du projet | l'IA propose, tu valides | un problème corrigé qui risque de revenir devient `.claude/skills/<nom>/SKILL.md` dans le dépôt ; les compétences du projet sont données à toutes les IA |
+| Suivi des PR | prévenir | la PR de la branche d'une copie est regardée toutes les 5 min (`gh`) : nouveaux commentaires, commentaires de ligne, essais de CI en échec ; « l'IA traite les retours » les lui envoie (3 fois au plus par PR) |
+| Choix des modèles (orchestre) | économe | consigne de la cheffe d'orchestre |
+| Environnements en même temps | 2 | arrêt après 30 min sans visite |
+| Tickets d'un coup | 3 | « Traiter des tickets… » (réglages du projet) : une discussion par ticket GitHub choisi, chacune dans sa propre copie, le ticket en premier message |
+
+La discussion affichée montre un bandeau : sa copie (branche, état, « Ramener dans main », « Supprimer la copie ») et
+son environnement d'essai (« Afficher » dans Dev Workshop, « Ouvrir dans le navigateur », journal, arrêt). Ramener =
+fusion `--no-ff` de la branche dans la branche de départ, refusée si la copie a du travail non enregistré, si le
+dossier du projet n'est pas propre ou a changé de branche ; en cas de conflit, rien ne change.
+
+**Trois niveaux** : les défauts ; les réglages du serveur (`methode.json` du dossier des réglages, seul ce qui
+s'écarte des défauts est gardé) ; pour un projet, le fichier `.devworkshop/methode.json` de son dépôt (partagé avec
+l'équipe), puis tes réglages pour ce projet, qui ont le dernier mot. **Le fichier du dépôt ne peut que rendre plus
+prudent** (moins de vérification, moins de corrections, compétences proposées plutôt qu'écrites seules…), et les
+commandes n'en sont jamais lues : un dépôt cloné, ou une IA qui l'écrit, ne fait rien lancer au serveur.
+
+**Prudences** (deux saturations de mémoire du serveur pendant la mise au point) :
+
+- une commande (serveur de dev, essais) ne se lance que si tu l'as vue et acceptée : la commande devinée d'après
+  `package.json` s'affiche, « Lancer » l'accepte et la retient pour le projet ; seule celle-là peut repartir seule
+  (environnement « aussi pour la vérification ») ;
+- une seule vérification à la fois sur tout le serveur, avec un contrôle de mémoire, des délais, et jamais d'essais
+  devinés (`npm test`, `tsc`…) : seulement la commande d'essais que tu as réglée ;
+- rien n'est envoyé à l'IA pendant qu'un accord t'attend, ni si tu as écrit pendant la vérification ; le compteur de
+  corrections repart seulement à ton message, pas aux messages de Dev Workshop ;
+- la vérification ne concerne pour l'instant que les discussions à une seule IA (pas le salon ni l'orchestre).
+
+L'adresse `e-<ticket>.localhost` est une origine à part (le code du projet ne peut pas lire le jeton de l'écran) ; le
+navigateur envoie tout `*.localhost` vers la machine, puis le tunnel du logiciel de bureau ; le ticket, aléatoire, en
+est la seule clé. Le rechargement à chaud (WebSocket) est relayé ; l'hôte et l'origine sont réécrits pour le serveur
+de développement (Vite refuse sinon un nom d'hôte inconnu).
+
+Éprouvé : modules seuls (`tests/methode.mjs`, Chromium compris sur le serveur), un vrai projet Vite et son
+rechargement à chaud à travers le relais, l'écran entier sur fausses IA dans Chromium (`tests/ecran-methode.cjs`).
+Pas encore éprouvé : un vrai tour d'IA corrigé par la vérification, une vraie PR suivie, de vrais tickets GitHub.
+Le cache de Vite (`node_modules/.vite`) est partagé par les copies, comme tout `node_modules` : sans souci avec les mêmes
+dépendances (vérifié avec deux copies à la fois) ; un projet dont les copies changent de dépendances peut le voir se
+reconstruire. Next (Turbopack) avec un `node_modules` relié hors de sa racine n'a pas été essayé.
 
 ## Sécurité
 
@@ -396,6 +453,13 @@ essai. `tests/salon.mjs` joue l'API avec un faux serveur local : aucune API rée
 
 `tests/ecran.mjs` vérifie le comportement de la page, pas sa mise en page : il n'y a pas de navigateur sur le serveur.
 
+La méthode de travail s'essaie aussi dans un vrai navigateur, sur le serveur entier aux fausses IA, quand Playwright
+et son Chromium sont là (ils ne sont pas des dépendances du projet) :
+
+```bash
+NODE_PATH=<node_modules contenant playwright> node tests/ecran-methode.cjs "$PWD" /tmp/dw-ecran-methode
+```
+
 ## Brancher une autre IA
 
 Ajouter `serveur/fournisseurs/<nom>.mjs` qui exporte `ouvrir({ compte, dossier, modele, mode, reprise, consigne },
@@ -419,6 +483,12 @@ déclarer dans `serveur/fournisseurs/index.mjs` sous un type de compte. Événem
 Codex et Gemini CLI sont installés avec le projet, en versions figées (`package.json`) : leurs adaptateurs lisent
 leurs protocoles, une montée de version se fait donc avec un essai.
 
+Junie (JetBrains) ne l'est pas : son paquet npm suit avec des mois de retard et ne fait rien sous Windows. On
+l'installe sur le serveur avec l'installateur officiel (`curl -fsSL https://junie.jetbrains.com/install.sh | bash`),
+qui le pose dans `~/.local/bin`. Il se connecte par un jeton Junie : la connexion par compte JetBrains renvoie vers une
+adresse locale du serveur, injoignable depuis le navigateur. Ses réglages (modèle, mode normal ou plan) passent par
+les `configOptions` du protocole ACP ; il n'a pas de mode « tout autoriser » par ce protocole.
+
 ## Limites connues (v0.7)
 
 - les discussions enregistrées, leur reprise et « Ranger » ne concernent que le compte Claude du serveur ;
@@ -428,7 +498,7 @@ leurs protocoles, une montée de version se fait donc avec un essai.
   écrits d'après leurs protocoles), une vraie API ou un vrai LM Studio ; le bac à sable de Codex démarre
   bien dans ce conteneur (essai d'écriture bloquée), mais n'a pas été vu sur un vrai tour ;
 - Codex : le mode (normal ou plan, en lecture seule) se choisit à l'ouverture de la session ;
-- une session Codex ou Gemini envoie chez OpenAI ou Google ce que l'outil lit dans le projet : à réserver aux
+- une session Codex, Gemini ou Junie envoie chez OpenAI, Google ou JetBrains ce que l'outil lit dans le projet : à réserver aux
   projets où c'est acceptable ;
 - LM Studio : l'adresse `localhost` désigne le serveur ; pour un LM Studio sur un poste, donner l'adresse du poste
   et activer son écoute réseau ;
@@ -455,12 +525,13 @@ chez leur éditeur :
 | Claude Agent SDK et Claude Code (Anthropic) | conditions commerciales d'Anthropic, non libre |
 | Codex (OpenAI) | Apache 2.0 |
 | Gemini CLI (Google) | Apache 2.0 |
+| Junie (JetBrains), installé à part | conditions de JetBrains, non libre |
 | ws, marked, jsdom | MIT |
 | xterm.js, @lydell/node-pty (terminaux du serveur) | MIT |
 | DOMPurify | MPL 2.0 ou Apache 2.0 |
 | Dictée, installée à la demande : Transformers.js / ONNX Runtime / modèles Whisper | Apache 2.0 / MIT / MIT |
 
-Dev Workshop n'est affilié ni à Anthropic, ni à OpenAI, ni à Google. Les noms de leurs produits leur appartiennent.
+Dev Workshop n'est affilié ni à Anthropic, ni à OpenAI, ni à Google, ni à JetBrains. Les noms de leurs produits leur appartiennent.
 
 ## Code signing policy (politique de signature)
 

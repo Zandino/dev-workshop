@@ -3,7 +3,7 @@
 // clic, avec leur historique. Fermer une session efface sa sauvegarde ; arrêter le serveur la garde.
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { DOSSIER_CONFIG, RACINE_PROJETS } from './securite.mjs';
+import { DOSSIER_CONFIG, RACINE_PROJETS, projetDuDossier } from './securite.mjs';
 
 const DOSSIER = path.join(DOSSIER_CONFIG, 'sessions');
 const ID = /^[0-9a-f-]{36}$/;
@@ -18,7 +18,7 @@ export function ecrireSession(s) {
     id: s.id, compte: s.compte, participants: s.participantsComplets || null, orchestre: Boolean(s.orchestre),
     dossier: s.dossier, titre: s.titre, creeLe: s.creeLe, etat: { modele, mode, effort, sessionId },
     echanges: s.echanges || null, equipeChangee: Boolean(s.equipeChangee), origine: s.origine || null,
-    cleMemoire: s.cleMemoire || null,
+    cleMemoire: s.cleMemoire || null, copie: s.copie || null,
     journal: s.journal.filter((e) => e.t !== 'delta').slice(-MAX_EVENEMENTS),
   };
   writeFileSync(fichier(s.id), JSON.stringify(donnees), { mode: 0o600 });
@@ -52,7 +52,7 @@ export function listerInterrompues(vivantes) {
     try {
       const d = JSON.parse(readFileSync(path.join(DOSSIER, n), 'utf8'));
       liste.push({
-        id, titre: d.titre || '', projet: path.relative(RACINE_PROJETS, d.dossier) || '.',
+        id, titre: d.titre || '', projet: projetDuDossier(d.dossier) || '.',
         compte: d.compte, sessionId: d.etat?.sessionId || null, salon: Boolean(d.participants), orchestre: d.orchestre, origine: d.origine || null, le: statSync(path.join(DOSSIER, n)).mtimeMs,
       });
     } catch { /* sauvegarde abîmée : ignorée */ }

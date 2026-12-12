@@ -1,8 +1,9 @@
 // Panneau d'un projet : son contexte (donné à toutes les IA à chaque session), l'export de la session
 // affichée, la mise à la corbeille. Et la corbeille : un projet s'y récupère pendant 30 jours.
-import { h, notifier, dateCourte } from './dom.js';
+import { h, notifier, dateCourte, entetePanneau } from './dom.js';
 import { t, ajouterTextes, langue } from './i18n.js';
 import { dire, ecouter } from './canal.js';
+import { blocMethodeProjet } from './methode.js';
 
 ajouterTextes({
   fr: {
@@ -73,7 +74,7 @@ const fermer = () => {
   panneau().hidden = true;
   mode = null;
 };
-const entete = (titre) => h('header', {}, h('h2', {}, titre), h('button', { type: 'button', onclick: fermer }, t('fermer')));
+const entete = (titre) => entetePanneau({ titre, icone: mode === 'corbeille' ? 'corbeille' : 'dossier', teinte: 'gris', fermer });
 
 /** « Travail sans toi » : ce que l'IA fait sans demander dans ce projet, et ce qui est toujours refusé. */
 const REGLES = [['lectures', 'oui'], ['modifications', 'oui'], ['tests', 'oui'], ['navigateur', 'oui'], ['refuserSuppressions', 'non'], ['refuserReseau', 'non']];
@@ -98,6 +99,7 @@ function dessinerProjet(m) {
       h('h3', {}, t('contexte_projet')), h('p.aide', {}, t('contexte_aide')), contexte,
       h('div.rangee', {}, h('button.principal', { type: 'button', onclick: () => dire({ t: 'projet_contexte', nom: m.nom, contexte: contexte.value }) }, t('enregistrer')))),
     blocRegles(m),
+    blocMethodeProjet(m.nom), // méthode de travail du projet (methode.js)
     h('section.bloc-projet', {},
       m.sessions ? h('p.aide', {}, t('sessions_ouvertes', { n: m.sessions })) : null,
       h('button', { type: 'button', onclick: () => actions.exporter() || notifier(t('aucune_session_affichee')) }, t('exporter_session'))),

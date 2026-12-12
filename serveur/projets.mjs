@@ -3,7 +3,7 @@
 // puis il est effacé pour de bon.
 import { mkdirSync, readFileSync, writeFileSync, renameSync, rmSync, readdirSync, existsSync, cpSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { DOSSIER_CONFIG, RACINE_PROJETS } from './securite.mjs';
+import { DOSSIER_CONFIG, RACINE_PROJETS, projetDuDossier } from './securite.mjs';
 
 export const NOM_PROJET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$/;
 const REGLAGES = path.join(DOSSIER_CONFIG, 'projets');
@@ -47,7 +47,7 @@ export function ajouterAuContexte(nom, bloc) {
 
 /** Le contexte du projet qui contient `dossier`, tourné en consigne pour les IA (vide s'il n'y en a pas). */
 export function consigneDeProjet(dossier) {
-  const nom = path.relative(RACINE_PROJETS, dossier).split(path.sep)[0];
+  const nom = projetDuDossier(dossier);
   if (!NOM_PROJET.test(nom)) return '';
   const contexte = lireContexte(nom).trim();
   return contexte ? `Contexte du projet « ${nom} », donné par l'utilisateur pour toutes les sessions de ce projet :\n\n${contexte}` : '';
@@ -72,7 +72,7 @@ export function ecrireRegles(nom, regles) {
 
 /** Nom du projet qui contient `dossier` (ou null). */
 export function projetDe(dossier) {
-  const nom = path.relative(RACINE_PROJETS, dossier).split(path.sep)[0];
+  const nom = projetDuDossier(dossier);
   return NOM_PROJET.test(nom) ? nom : null;
 }
 

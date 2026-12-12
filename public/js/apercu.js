@@ -1,7 +1,7 @@
 // Aperçu à droite : le fichier sur lequel l'IA travaille (page web rendue, image, Markdown, code), qui se
 // rafraîchit à chaque modification. On peut aussi y ouvrir un fichier du projet à la main.
 // Les fichiers arrivent par /apercu/<ticket>/… (ticket demandé sur le canal authentifié, voir serveur/apercu.mjs).
-import { h, markdown } from './dom.js';
+import { h, markdown, icone } from './dom.js';
 import { t, ajouterTextes } from './i18n.js';
 import { dire, ecouter } from './canal.js';
 
@@ -14,7 +14,7 @@ ajouterTextes({
     apercu_telecharger: 'Télécharger sur cet appareil', apercu_dossier_vide: 'Dossier vide (les fichiers cachés ne sont pas montrés).',
     apercu_sans_rendu: 'Pas d’aperçu pour ce type de fichier : utilise « Télécharger ».', chemin_ouvrir: 'Ouvrir dans l’aperçu',
     refus_fichier_introuvable: 'Fichier introuvable sur le serveur.', refus_fichier_interdit: 'Ce fichier ne s’ouvre pas depuis l’écran : il est caché (clés, réglages…) ou hors du dossier personnel du serveur.',
-    refus_fichier_invalide: 'Chemin de fichier invalide.',
+    refus_fichier_invalide: 'Chemin de fichier invalide.', apercu_choix: 'Ce chemin existe dans plusieurs projets : choisis lequel ouvrir.',
   },
   en: {
     apercu: 'Preview', apercu_suivre: 'Follow the AI', apercu_actualiser: 'Refresh', apercu_fermer: 'Close the preview',
@@ -24,7 +24,7 @@ ajouterTextes({
     apercu_telecharger: 'Download to this device', apercu_dossier_vide: 'Empty folder (hidden files are not shown).',
     apercu_sans_rendu: 'No preview for this kind of file: use “Download”.', chemin_ouvrir: 'Open in the preview',
     refus_fichier_introuvable: 'File not found on the server.', refus_fichier_interdit: 'This file cannot be opened from the screen: it is hidden (keys, settings…) or outside the server’s home folder.',
-    refus_fichier_invalide: 'Invalid file path.',
+    refus_fichier_invalide: 'Invalid file path.', apercu_choix: 'This path exists in several projects: pick the one to open.',
   },
 });
 
@@ -75,9 +75,12 @@ function source() {
 
 /** Un dossier cité : ses fichiers et sous-dossiers, chacun s'ouvre à son tour. */
 function listeDossier(f) {
+  // Un chemin relatif que plusieurs projets ont (serveur/ouvrir-fichier.mjs) : chacun en chemin complet.
+  if (f.choix) return h('div', {}, h('p.vide', {}, t('apercu_choix')), h('ul.dossier-apercu', {}, f.choix.map((c) => h('li', {},
+    h('a.chemin-fichier', { href: '#', dataset: { chemin: c } }, c)))));
   if (!f.entrees.length) return h('p.vide', {}, t('apercu_dossier_vide'));
   return h('ul.dossier-apercu', {}, f.entrees.map((e) => h('li', {},
-    h('a.chemin-fichier', { href: '#', dataset: { chemin: `${f.chemin.replace(/\/$/, '')}/${e.nom}` } }, (e.dossier ? '📁 ' : '') + e.nom),
+    h('a.chemin-fichier', { href: '#', dataset: { chemin: `${f.chemin.replace(/\/$/, '')}/${e.nom}` } }, e.dossier ? icone('dossier') : null, e.nom),
     e.taille != null ? h('span.taille', {}, ` ${Math.max(1, Math.round(e.taille / 1024))} Ko`) : null)));
 }
 

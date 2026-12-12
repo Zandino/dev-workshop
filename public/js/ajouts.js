@@ -1,5 +1,5 @@
 // Branchement des modules ajoutés à l'atelier : fichiers joints, réglages du projet et corbeille,
-// connecteurs partagés, export de la session, vue « En direct », dictée, terminaux du serveur.
+// connecteurs partagés, export de la session, vue « En direct », dictée, terminaux du serveur, habillage (icônes, ⌘K).
 import { initPieces } from './pieces.js';
 import { initProjet } from './projet.js';
 import { initConnecteurs } from './connecteurs.js';
@@ -11,6 +11,8 @@ import { initTravail } from './travail.js';
 import { initAbsence } from './absence.js';
 import { initDictee } from './dictee.js';
 import { initTerminal } from './terminal.js';
+import { initInterface } from './interface.js';
+import { ouvrirDiscussions } from './discussions.js';
 
 /**
  * `ecran` : l'état de l'écran (app.js) ; `compte()` : le compte choisi ; `libelle(compte)` : son nom affiché ;
@@ -50,4 +52,5 @@ export function brancherAjouts({ ecran, compte, libelle, projetSupprime }) {
   initAbsence();
   initDictee();
   initTerminal({ projet: () => ecran.projet, session: () => ecran.session });
+  initInterface({ ouvrirRecherche: () => ouvrirDiscussions() });
 }

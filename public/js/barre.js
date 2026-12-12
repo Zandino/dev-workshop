@@ -1,10 +1,9 @@
 // Barre latérale en arborescence : les projets, et sous le projet ouvert, ses discussions (ouvertes puis
 // enregistrées). Les discussions ouvertes dans d'autres projets restent visibles plus bas.
-import { h, dateCourte, notifier } from './dom.js';
-import { t } from './i18n.js';
+import { h, dateCourte, notifier, icone } from './dom.js';
+import { t, ajouterTextes } from './i18n.js';
 import { dire } from './canal.js';
 import './projet.js'; // ses textes (corbeille) servent aussi ici
-import { ajouterTextes } from './i18n.js';
 import { differer, fleches, rendreOrdonnable, figer, liberer } from './ordre-barre.js';
 import { rendreRenommable } from './renommer.js';
 
@@ -79,9 +78,9 @@ export function majBarre(partiel) {
   dessiner();
 }
 
-/** La marque d'une discussion : ✋ quand elle a besoin de toi, sinon une pastille de couleur (avec son sens au survol). */
+/** La marque d'une discussion : la main levée quand elle a besoin de toi, sinon une pastille de couleur (avec son sens au survol). */
 function marque(pastille) {
-  if (pastille === 'main') return h('span.main-levee', { role: 'img', title: t('etat_main'), 'aria-label': t('etat_main') }, '✋');
+  if (pastille === 'main') return h('span.main-levee', { title: t('etat_main') }, icone('main', t('etat_main')));
   return h('span.pastille.' + pastille, aria(t('etat_' + pastille.replace('-', '_'))));
 }
 const aria = (texte) => ({ role: 'img', title: texte, 'aria-label': texte });
@@ -104,9 +103,9 @@ function element(classe, { actif, titre, sous, pastille, nonLu, onclick }) {
   );
 }
 
-/** Petit bouton « 🗑 » au bout d'une ligne de la barre. */
+/** Petit bouton « corbeille » au bout d'une ligne de la barre. */
 function poubelle(titre, onclick) {
-  return h('button.poubelle', { type: 'button', title: titre, 'aria-label': titre, onclick: (e) => { e.stopPropagation(); onclick(); } }, '🗑');
+  return h('button.poubelle', { type: 'button', title: titre, 'aria-label': titre, onclick: (e) => { e.stopPropagation(); onclick(); } }, icone('corbeille'));
 }
 
 /** Ligne de session avec sa corbeille : une session en cours est fermée, puis mise à la corbeille. */
@@ -196,7 +195,7 @@ function dessiner() {
       if (!actif) return [h('div.projet-ligne', {}, ligne, ordre)];
       // Le projet ouvert garde ses réglages à portée : fiche, règles, export, et sa corbeille.
       const tete = h('div.projet-actif.projet-ligne', {}, ligne, ordre,
-        h('button.reglages-projet', { type: 'button', title: t('reglages_projet'), 'aria-label': t('reglages_projet'), onclick: () => actions.ouvrirProjet(p) }, '⚙'),
+        h('button.reglages-projet', { type: 'button', title: t('reglages_projet'), 'aria-label': t('reglages_projet'), onclick: () => actions.ouvrirProjet(p) }, icone('reglages')),
         poubelle(t('projet_corbeille_titre'), () => actions.ouvrirProjet(p, { corbeille: true })));
       return deplie ? [tete, sousListe(p, ici, ouverte)] : [tete];
     }),
@@ -240,18 +239,22 @@ function sousListe(projet, ici, ouverte) {
   const cles = elements.map((x) => x.cle);
   const changer = (liste) => changerOrdreDiscussions(projet, liste);
   const lignes = [
-    h('button.ligne.nouvelle-discussion', { type: 'button', onclick: () => actions.nouvelle() }, h('span.titre', {}, `＋ ${t('nouvelle_session')}`)),
+    h('button.ligne.nouvelle-discussion', { type: 'button', onclick: () => actions.nouvelle() }, icone('plus'), h('span.titre', {}, t('nouvelle_session'))),
     ...elements.map(({ cle, ouverte: s, enregistree }) => {
       let ligne;
       if (s) {
         ligne = ouverte(s, null);
       } else {
-        const d = { projet, id: enregistree.id, titre: enregistree.titre, modifieLe: enregistree.modifieLe };
+        const copie = enregistree.copie ? { copie: enregistree.copie } : {}; // discussion d'une copie de travail
+        const d = { projet, id: enregistree.id, titre: enregistree.titre, modifieLe: enregistree.modifieLe, ...copie };
         ligne = avecPoubelle(element('ligne', { titre: enregistree.titre || t('sans_titre'), sous: dateCourte(enregistree.modifieLe), onclick: () => actions.reprendre(enregistree) }), d);
-        ligne.classList.add('avec-ranger');
-        ligne.append(ranger(d));
-        rendreGlissable(ligne, d);
-        rendreRenommable(ligne, enregistree.titre, (titre) => dire({ t: 'renommer_discussion', projet, id: enregistree.id, titre }));
+        // « Ranger » recopie la discussion depuis le dossier du projet : pas pour celle d'une copie de travail.
+        if (!enregistree.copie) {
+          ligne.classList.add('avec-ranger');
+          ligne.append(ranger(d));
+          rendreGlissable(ligne, d);
+        }
+        rendreRenommable(ligne, enregistree.titre, (titre) => dire({ t: 'renommer_discussion', projet, id: enregistree.id, titre, ...copie }));
       }
       rendreOrdonnable(ligne, { groupe: 'discussions:' + projet, cle, liste: cles, changer });
       ligne.append(fleches(cles, cle, changer));

@@ -48,8 +48,10 @@ Free software, built by the Deltinfo Studio team and published under the Apache 
   conversations of all projects, read them and send them a message. A free conversation handles it on its own (a
   busy one as soon as it is free), and its answer comes back to the sender as a new message; nothing waits, so two
   conversations writing to each other never block. Messages are signed with the conversation they come from. At most
-  6 messages per request of yours: beyond that the exchange stops, the message is not sent, and an alert tells you. A
-  conversation that acts without asking (allow everything, automatic, accept edits) handles a message from elsewhere only after your approval. The AIs other than Claude
+  6 messages per request of yours: beyond that the exchange stops, the message is not sent, and an alert tells you. Between
+  themselves the AIs act without asking you: a message from elsewhere is handled at once, and the tool approvals of that
+  turn pass by themselves, whatever the mode (their questions still reach you, the project's refusal rules still
+  hold). The AIs other than Claude
   can also ask you questions in the same tabbed question window as Claude. See README.fr.md, "Entre discussions".
 - **Live team** (right of the conversation, resizable; enlarged over it; or detached into its own window for another
   screen, following the conversation shown in the main window): the conversation as a team call. Each AI and each
@@ -77,6 +79,19 @@ Free software, built by the Deltinfo Studio team and published under the Apache 
   button saves it to your device. Allowed: the server's home folder and the projects root, never anything hidden
   (`.ssh`, `.config`, `.env`…) except `.devworkshop`. The AIs with tools also get `montrer_fichier`: asked to open or
   show a file, they open it in the preview of the screen showing their conversation.
+- **Working method** ("Méthode de travail" at the bottom of the sidebar, and a block in each project's settings),
+  with defaults that work as they are: a Git copy per conversation as soon as two of them work on a project
+  (`<root>/.dw-copies/<project>/`, outside the project folder so its tools do not see the copies; its own branch, `node_modules` linked, `.env` copied; bring the work back with a
+  `--no-ff` merge, or remove the copy); the project's dev server started for a conversation and shown in Dev Workshop
+  at `e-<ticket>.localhost` (its own origin, hot reload relayed); an end-of-turn check after a turn that changed
+  files (the test page in headless Chromium: JavaScript errors, console errors, failed requests, screenshot; at the
+  "full" level, also the test command you set), whose problems go back to the AI at most twice per request of yours;
+  project skills (`.claude/skills/`) given to every AI, and suggested when a problem may come back; the PR of a
+  copy's branch followed with `gh` (new comments, line comments, failing CI), reported or handed to the AI; GitHub
+  issues handed out, one conversation per issue, each in its own copy. A command only runs once you have seen and
+  accepted it; the repository's `.devworkshop/methode.json` can only make settings more cautious and never gives
+  commands; one check at a time on the server, memory-checked, and never a guessed `npm test`. See README.fr.md,
+  "Méthode de travail".
 - **French and English** interface, including the searchable `/` command palette.
 
 ## Run it
@@ -136,6 +151,7 @@ check contacts `github.com` and can be turned off at the bottom of the home wind
 | Claude (other accounts) | Claude Code, `CLAUDE_CONFIG_DIR` | link, then a code to paste | yes, with approval |
 | ChatGPT | `codex app-server`, `CODEX_HOME` | link and a code to enter on the page | yes, with approval |
 | Gemini | `gemini --acp`, `GEMINI_CLI_HOME` | link, then a code to paste | yes, with approval |
+| Junie (JetBrains) | `junie --acp=true`, `JUNIE_HOME` | Junie token (junie.jetbrains.com/cli); install Junie on the server with its official installer | yes, with approval |
 | LM Studio, Ollama, API | OpenAI-compatible HTTP | address, model, optional key | no, talks only |
 
 Each account has its own folder under the settings folder; the official tool writes its sign-in there. Dev Workshop
@@ -237,12 +253,13 @@ It drives tools that keep their own licence and terms, and each needs an account
 | Claude Agent SDK and Claude Code (Anthropic) | Anthropic's commercial terms, not free software |
 | Codex (OpenAI) | Apache 2.0 |
 | Gemini CLI (Google) | Apache 2.0 |
+| Junie (JetBrains), installed separately | JetBrains' terms, not free software |
 | ws, marked, jsdom | MIT |
 | xterm.js, @lydell/node-pty (server terminals) | MIT |
 | DOMPurify | MPL 2.0 or Apache 2.0 |
 | Dictation, installed on demand: Transformers.js / ONNX Runtime / Whisper models | Apache 2.0 / MIT / MIT |
 
-Dev Workshop is not affiliated with Anthropic, OpenAI or Google. Their product names belong to them.
+Dev Workshop is not affiliated with Anthropic, OpenAI, Google or JetBrains. Their product names belong to them.
 
 ## Code signing policy
 

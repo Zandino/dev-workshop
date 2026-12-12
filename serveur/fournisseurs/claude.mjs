@@ -8,6 +8,8 @@ import { decisionAuto, interditsClaude, MOTIF_REFUS } from '../regles-accord.mjs
 import { query, listSessions, getSessionMessages } from '@anthropic-ai/claude-agent-sdk';
 import { discussionsNonListees } from '../sessions-claude.mjs';
 import { listerSessionsCorbeille } from '../corbeille-sessions.mjs';
+import { copiesDuProjet } from '../copies.mjs';
+import path from 'node:path';
 import {
   assistantVersEvenement,
   utilisateurVersEvenements,
@@ -239,8 +241,21 @@ export function ouvrir({ dossier, modele, mode, reprise, compte, consigne, conne
   };
 }
 
-/** Sessions enregistrées d'un dossier de projet (les plus récentes d'abord). */
+/**
+ * Sessions enregistrées d'un projet (les plus récentes d'abord), avec celles de ses copies de travail de Dev
+ * Workshop (copies.mjs) : Claude Code les range sous le dossier de la copie. Chacune porte alors `copie` (le nom du
+ * dossier), pour être rouverte là où elle travaillait.
+ */
 export async function historique(dossier) {
+  const propres = await historiqueDuDossier(dossier);
+  const copies = [];
+  for (const chemin of copiesDuProjet(dossier)) {
+    for (const s of await historiqueDuDossier(chemin).catch(() => [])) copies.push({ ...s, copie: path.basename(chemin) });
+  }
+  return [...propres, ...copies].sort((a, b) => b.modifieLe - a.modifieLe);
+}
+
+async function historiqueDuDossier(dossier) {
   const liste = await listSessions({ dir: dossier, limit: 1000, includeWorktrees: false });
   // Une session archivée est à la corbeille : elle n'apparaît plus parmi les discussions.
   // Une session interne (Claude d'une discussion à plusieurs, sous-agent) n'est pas une discussion à part.

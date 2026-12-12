@@ -4,6 +4,7 @@
 // fait la part convenue. Seul le texte final d'une réponse est relayé : jamais les résultats d'outils.
 import { fournisseurDe } from './fournisseurs/index.mjs';
 import { consigneDeProjet } from './projets.mjs';
+import { consigneMethode } from './consigne-methode.mjs';
 import { connecteursPour } from './connecteurs.mjs';
 import { outilsPour } from './outils-discussions.mjs';
 import { compte, listerComptes } from './comptes.mjs';
@@ -40,6 +41,7 @@ const NATURES = {
   codex: 'Codex (OpenAI), agent qui lit, modifie et lance des commandes dans le projet',
   gemini: 'Gemini CLI (Google), agent qui lit, modifie et lance des commandes dans le projet',
   copilot: 'Copilot (GitHub), agent qui lit, modifie et lance des commandes dans le projet',
+  junie: 'Junie (JetBrains), agent qui lit, modifie et lance des commandes dans le projet',
   qwen: 'Qwen Code, agent qui lit, modifie et lance des commandes dans le projet',
   api: 'modèle par API, sans outils : il ne lit ni ne modifie aucun fichier, il conseille et rédige',
 };
@@ -173,7 +175,7 @@ export function ouvrirSalon({ session, participants, dossier, mode, echanges, hi
       mode: modeCourant,
       effort: effortCourant,
       reprise,
-      consigne: [consigneDeProjet(dossier), consigneMemoire(session), consigne(m, membres), histoire, reprise ? '' : dejaDit(m)].filter(Boolean).join('\n\n'),
+      consigne: [consigneDeProjet(dossier), consigneMethode(dossier, { verifiee: false }), consigneMemoire(session), consigne(m, membres), histoire, reprise ? '' : dejaDit(m)].filter(Boolean).join('\n\n'),
       connecteurs: connecteursPour(m.p.compte),
       outilsDw: outilsPour(m.p.compte, { session, auteur: m.auteur }),
       interne: true, // sa session Claude Code n'est pas une discussion à part (sessions-internes.mjs)

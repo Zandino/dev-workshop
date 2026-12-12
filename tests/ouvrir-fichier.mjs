@@ -53,8 +53,28 @@ noter('lien symbolique vers un dossier caché : refusé', refus(() => ouvrirFich
 noter('hors du dossier personnel et des projets : refusé', refus(() => ouvrirFichier(path.join(AUTRE, 'x.txt'))) === 'fichier_interdit');
 noter('« .. » pour sortir : refusé', refus(() => ouvrirFichier('~/../../etc/hostname')) !== null);
 noter('absent : introuvable', refus(() => ouvrirFichier('~/maquettes/absent.png')) === 'fichier_introuvable');
-noter('relatif sans projet : introuvable', refus(() => ouvrirFichier('src/app.js')) === 'fichier_introuvable');
-noter('vide : invalide', refus(() => ouvrirFichier('  ')) === 'fichier_invalide');
+noter('relatif sans projet ni ailleurs : introuvable', refus(() => ouvrirFichier('src/absent.js')) === 'fichier_introuvable');
+
+// Relatif absent du projet affiché : cherché dans les autres projets (09/12/2026).
+const V1 = path.join(process.env.DEVWORKSHOP_ROOT, 'voisin');
+const V2 = path.join(process.env.DEVWORKSHOP_ROOT, 'voisin-bis');
+const COPIE = path.join(process.env.DEVWORKSHOP_ROOT, '.dw-copies'); // un « projet » caché qu'on ne fouille pas
+for (const d of [path.join(V1, 'lib'), path.join(V2, 'lib'), path.join(V2, 'outils'), path.join(V2, '.cache'), path.join(COPIE, 'seul')]) mkdirSync(d, { recursive: true });
+writeFileSync(path.join(V1, 'lib', 'commun.ts'), 'a');
+writeFileSync(path.join(V2, 'lib', 'commun.ts'), 'b');
+writeFileSync(path.join(V2, 'outils', 'unique.ts'), 'c');
+writeFileSync(path.join(V2, '.cache', 'cle.txt'), 'SECRET');
+writeFileSync(path.join(V1, '.env'), 'SECRET=3');
+writeFileSync(path.join(COPIE, 'seul', 'copie.ts'), 'd');
+const unique = ouvrirFichier('outils/unique.ts', 'essai');
+noter('dans un seul autre projet : ouvert, chemin complet', !unique.dossier && unique.chemin === realpathSync(path.join(V2, 'outils', 'unique.ts')) && /^[A-Za-z0-9_-]{24}$/.test(unique.ticket));
+const deux = ouvrirFichier('lib/commun.ts', 'essai');
+noter('dans plusieurs projets : le choix, chemins complets', deux.dossier && deux.chemin === 'lib/commun.ts'
+  && JSON.stringify(deux.choix) === JSON.stringify([path.join(V1, 'lib', 'commun.ts'), path.join(V2, 'lib', 'commun.ts')].map((p) => realpathSync(p)).sort()), JSON.stringify(deux.choix));
+noter('… le projet affiché passe avant les autres', ouvrirFichier('lib/commun.ts', 'voisin').chemin === realpathSync(path.join(V1, 'lib', 'commun.ts')));
+noter('sans projet affiché : cherché aussi', ouvrirFichier('outils/unique.ts').chemin === unique.chemin);
+noter('jamais un fichier caché d’un autre projet', refus(() => ouvrirFichier('.cache/cle.txt', 'essai')) === 'fichier_introuvable' && refus(() => ouvrirFichier('.env', 'voisin-bis')) === 'fichier_introuvable');
+noter('ni les copies de travail (.dw-copies)', refus(() => ouvrirFichier('seul/copie.ts', 'essai')) === 'fichier_introuvable');noter('vide : invalide', refus(() => ouvrirFichier('  ')) === 'fichier_invalide');
 
 // Service HTTP du ticket : le fichier et ses voisins, jamais un voisin caché ; téléchargement.
 const serveur = http.createServer((req, res) => {

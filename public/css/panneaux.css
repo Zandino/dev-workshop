@@ -1,52 +1,68 @@
-/* Panneaux des comptes et de la discussion à plusieurs ; signatures des participants. */
+/* Panneaux (comptes, discussion à plusieurs, discussions, mémoire, connecteurs, méthode, projet, corbeille) :
+   des feuilles en verre centrées sur le fond flouté ; en-tête commun (panneau.js), lignes en cartes. */
 .voile {
   position: fixed;
   inset: 0;
   z-index: 20;
   display: grid;
   place-items: start center;
-  padding: 6vh 16px;
-  background: rgba(10, 10, 16, 0.45);
-  backdrop-filter: blur(4px);
+  padding: 40px 16px;
+  background: rgba(5, 6, 12, 0.55);
+  backdrop-filter: blur(18px);
   overflow-y: auto;
+  animation: apparait var(--duree) ease-out;
 }
+@keyframes apparait { from { opacity: 0; } }
 .boite {
   width: min(880px, 100%);
   display: grid;
   gap: 16px;
-  padding: 22px 24px;
-  background: var(--surface);
-  border: 1px solid var(--trait);
-  border-radius: 18px;
-  box-shadow: var(--ombre-haute);
+  padding: 30px;
+  background: var(--verre-fort);
+  backdrop-filter: var(--flou);
+  box-shadow: var(--lisere), var(--ombre-haute);
+  border-radius: var(--rayon-feuille);
 }
-.boite > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--trait); }
-.boite h2 { font-size: 18px; }
+.boite > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.boite h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
 .boite h3 { font-size: 14.5px; }
+.entete-panneau { justify-content: flex-start !important; gap: 14px !important; margin-bottom: 4px; }
+.titres-panneau { flex: 1; min-width: 0; }
+.titres-panneau h2 { overflow-wrap: anywhere; }
+.sous-titre { margin: 2px 0 0; color: var(--texte-doux); font-size: 13.5px; }
+.pastille-panneau { width: 40px; height: 40px; flex: none; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #4560f2, #6f8bff); }
+.pastille-panneau svg.icone { width: 20px; height: 20px; stroke-width: 2; }
+.teinte-rose { background: linear-gradient(135deg, #ff375f, #bf5af2); }
+.teinte-vert { background: linear-gradient(135deg, #30d158, #0fb5ae); }
+.teinte-orange { background: linear-gradient(135deg, #ff9f0a, #ff375f); }
+.teinte-violet { background: linear-gradient(135deg, #4560f2, #bf5af2); }
+.teinte-gris { background: linear-gradient(135deg, #636366, #3a3a3c); }
+.fermer-rond { flex: none; width: 36px; height: 36px; padding: 0; border-radius: 50%; }
+.fermer-rond svg.icone { width: 16px; height: 16px; stroke-width: 2.2; }
 .aide { margin: 0; color: var(--texte-doux); font-size: 13.5px; overflow-wrap: anywhere; }
-.alerte { margin: 0; padding: 9px 13px; background: var(--orange-doux); color: var(--orange); border-radius: var(--rayon-petit); font-weight: 600; }
+.alerte { margin: 0; padding: 10px 14px; background: var(--orange-doux); box-shadow: inset 0 0 0 1px rgba(255, 159, 10, 0.45); color: var(--orange-texte); border-radius: var(--rayon); font-weight: 600; }
 
-/* Les comptes forment une liste de cartes séparées par un trait fin. */
-.liste-comptes { display: grid; border: 1px solid var(--trait); border-radius: 14px; overflow: hidden; }
-.compte { display: grid; gap: 10px; padding: 14px 16px; justify-items: start; border-bottom: 1px solid var(--trait); }
-.compte:last-child { border-bottom: 0; }
-.compte header { display: flex; align-items: center; gap: 10px; width: 100%; font-weight: 600; }
+/* Comptes et connecteurs : une carte par ligne, logo en avatar, état en pilule. */
+.liste-comptes { display: grid; gap: 12px; }
+.compte { display: grid; gap: 10px; padding: 14px 16px; justify-items: start; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--trait); }
+.compte header { display: flex; align-items: center; gap: 12px; width: 100%; font-weight: 700; }
 .compte .type { color: var(--texte-doux); font-size: 13px; font-weight: 400; flex: 1; }
 .compte pre.code { width: 100%; }
-button.discret { border-color: transparent; background: transparent; box-shadow: none; color: var(--texte-doux); padding: 4px 9px; }
-button.discret:hover:not(:disabled) { color: var(--rouge); background: var(--rouge-doux); }
+button.discret { background: transparent; color: var(--texte-doux); padding: 5px 11px; }
+button.discret:hover:not(:disabled) { color: var(--rouge-texte); background: var(--rouge-doux); }
 
-/* États en pastille douce. */
-.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--texte-doux); background: var(--surface-2); }
+/* États en pilule douce. */
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--texte-2); background: var(--surface-2); }
 .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.badge.oui { background: var(--vert-doux); color: var(--vert); }
-.badge.non { background: var(--rouge-doux); color: var(--rouge); }
-.badge.externe { background: var(--orange-doux); color: var(--orange); }
+.badge.oui { background: var(--vert-doux); color: var(--vert-texte); }
+.badge.non { background: var(--rouge-doux); color: var(--rouge-texte); }
+.badge.externe { background: var(--orange-doux); color: var(--orange-texte); }
 
 .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.ajout-compte { display: grid; gap: 9px; align-content: start; padding: 16px; border: 1px solid var(--trait); border-radius: 14px; background: var(--surface-2); }
+.ajout-compte { display: grid; gap: 9px; align-content: start; padding: 16px; border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--trait); }
 
-.participant { display: grid; grid-template-columns: 1fr 1.3fr 1fr auto auto; gap: 8px; align-items: center; }
+/* Discussion à plusieurs : les participants en cartes. */
+.participant { display: grid; grid-template-columns: 1fr 1.3fr 1fr auto auto; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--trait); }
 .echanges { display: flex; align-items: center; gap: 10px; color: var(--texte-doux); }
 .echanges input { width: 70px; }
 /* Bas du panneau : depuis une discussion ouverte, « Démarrer une nouvelle » à côté de « Appliquer ». */
@@ -54,27 +70,31 @@ button.discret:hover:not(:disabled) { color: var(--rouge); background: var(--rou
 .boite > .ajouts { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Signature d'un participant : une teinte par rang. */
-.auteur { justify-self: start; padding: 1px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff; }
+.auteur { justify-self: start; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; color: #fff; }
 .auteur .hors { font-weight: 400; opacity: 0.85; }
-.auteur.rang-0 { background: #4169e1; }
-.auteur.rang-1 { background: #db2777; }
-.auteur.rang-2 { background: #0d9488; }
-.auteur.rang-3 { background: #d97706; }
+.auteur.rang-0 { background: #4560f2; }
+.auteur.rang-1 { background: #c42a6a; }
+.auteur.rang-2 { background: #0f7f75; }
+.auteur.rang-3 { background: #b35d00; }
 
 .rangee { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.connexion { display: grid; gap: 10px; justify-items: start; width: 100%; padding: 14px; border: 1px solid var(--trait); border-radius: 12px; background: var(--surface-2); }
+.connexion { display: grid; gap: 10px; justify-items: start; width: 100%; padding: 14px; border-radius: 16px; background: var(--creux); }
 .connexion p { margin: 0; }
 .connexion form.rangee { width: 100%; }
 .connexion form.rangee input { flex: 1; min-width: 180px; }
-a.principal { display: inline-flex; align-items: center; padding: 7px 14px; border-radius: var(--rayon-petit); background: var(--accent); color: var(--sur-accent); font-size: 13.5px; font-weight: 600; text-decoration: none; box-shadow: var(--ombre); }
-a.principal:hover { filter: brightness(1.08); text-decoration: none; }
-.code-court { font-family: var(--mono); font-size: 20px; letter-spacing: 0.12em; padding: 6px 14px; border-radius: var(--rayon-petit); background: var(--surface); border: 1px dashed var(--trait-fort); }
+a.principal { display: inline-flex; align-items: center; padding: 7px 15px; border-radius: 999px; background: var(--accent); color: var(--sur-accent); font-size: 13.5px; font-weight: 700; text-decoration: none; }
+a.principal:hover { filter: brightness(1.12); text-decoration: none; }
+.code-court { font-family: var(--mono); font-size: 20px; letter-spacing: 0.12em; padding: 6px 14px; border-radius: var(--rayon-petit); background: var(--creux); border: 1px dashed var(--trait-fort); }
+
+/* Mémoire de la discussion : instructions et ce que l'IA retient, côte à côte. */
+.boite-memoire { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+.boite-memoire > :not(.champ-memoire) { grid-column: 1 / -1; }
+.champ-memoire { display: grid; gap: 8px; align-content: start; }
+.champ-memoire h3 { font-weight: 700; }
+.champ-memoire textarea { min-height: 200px; padding: 14px; border-radius: 16px; background: var(--creux); line-height: 1.6; }
+textarea.memoire-retenu { min-height: 200px; }
 
 @media (max-width: 820px) {
-  .deux, .participant { grid-template-columns: 1fr; }
+  .deux, .participant, .boite-memoire { grid-template-columns: 1fr; }
+  .boite { padding: 20px; }
 }
-
-/* Mémoire de la discussion (memoire-discussion.js) : deux champs l'un sous l'autre. */
-.champ-memoire { display: grid; gap: 6px; }
-.champ-memoire h3 { font-weight: 600; }
-textarea.memoire-retenu { min-height: 220px; }

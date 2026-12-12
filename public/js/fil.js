@@ -1,6 +1,6 @@
 // Fil de la conversation : messages, réflexion, outils, fins de tour.
 import { h, markdown, duree } from './dom.js';
-import { t, ajouterTextes } from './i18n.js';
+import { t, ajouterTextes, aTexte } from './i18n.js';
 import { carteOutil, poserResultat, oublierCartes } from './outils.js';
 import { pastilleLogo } from './logos.js';
 import { texteFilMemoire } from './memoire-discussion.js';
@@ -10,10 +10,10 @@ ajouterTextes({
   fr: {
     message_de_discussion: '↪ De « {titre} » · {projet} · {qui}', reponse_de_discussion: '↩ Réponse de « {titre} » · {projet} · {qui}',
     info_echange_limite: 'Échanges avec les autres discussions arrêtés ({n} messages pour cette demande) : le message pour « {vers} » n’est pas parti. Relance toi-même si tu veux continuer.',
-    tache_finie: '🤖 Sous-agent « {description} » : terminé (il travaillait en arrière-plan)', tache_echec: '🤖 Sous-agent « {description} » : en échec', tache_arretee: '🤖 Sous-agent « {description} » : arrêté',
+    tache_finie: 'Sous-agent « {description} » : terminé (il travaillait en arrière-plan)', tache_echec: 'Sous-agent « {description} » : en échec', tache_arretee: 'Sous-agent « {description} » : arrêté',
   },
   en: {
-    tache_finie: '🤖 Sub-agent “{description}”: done (it was working in the background)', tache_echec: '🤖 Sub-agent “{description}”: failed', tache_arretee: '🤖 Sub-agent “{description}”: stopped',
+    tache_finie: 'Sub-agent “{description}”: done (it was working in the background)', tache_echec: 'Sub-agent “{description}”: failed', tache_arretee: 'Sub-agent “{description}”: stopped',
     message_de_discussion: '↪ From “{titre}” · {projet} · {qui}', reponse_de_discussion: '↩ Reply from “{titre}” · {projet} · {qui}',
     info_echange_limite: 'Exchanges with other conversations stopped ({n} messages for this request): the message for “{vers}” was not sent. Start again yourself if you want to go on.',
   },
@@ -84,13 +84,18 @@ export function definirSignature(s) {
 function signer() {
   if (!signature || signe) return null;
   signe = true;
-  return h('div.signature', {}, pastilleLogo(signature.compte, signature.nom), h('span', {}, signature.nom));
+  return h('div.signature', {}, pastilleLogo(signature.compte, signature.nom), h('span', {}, signature.nom), h('span.etiquette-ia', {}, t('ia_court')));
 }
 
 /** Le serveur ajoute la liste des fichiers joints au message : à l'écran, on la montre en puces. */
 const MARQUE_FICHIERS = '\n\n---\nFichiers joints';
 /** `e.de` : message venu d'une autre discussion (une IA l'a envoyé, ou c'est la réponse au sien), signé d'elle. */
 function messageUtilisateur({ texte, de }) {
+  // Message envoyé par Dev Workshop lui-même (méthode de travail) : rapport de vérification, retours de la PR.
+  if (['verification', 'pr', 'ticket'].includes(de?.genre)) {
+    const qui = de.genre === 'verification' ? t('message_verification') : t(de.genre === 'ticket' ? 'message_ticket' : 'message_pr', { titre: de.titre });
+    return h('article.message.utilisateur.autre-discussion.verification-auto', { dataset: { auteur: qui } }, texte);
+  }
   if (de) {
     const qui = t(de.genre === 'reponse' ? 'reponse_de_discussion' : 'message_de_discussion', { titre: de.titre, projet: de.projet, qui: de.qui });
     return h('article.message.utilisateur.autre-discussion', { dataset: { auteur: qui } }, texte);
@@ -181,7 +186,19 @@ const TRAITEMENTS = {
   },
   tour: surTour,
   // Les champs de l'événement (de, vers…) complètent le texte : « {de} a atteint sa limite : {vers} prend le relais ».
-  info: (e) => ajouter(h('div.fin-tour' + (['relais_aucun', 'participant_quota_seul'].includes(e.code) ? '.echec' : ''), {}, (e.auteur ? e.auteur.nom + ' · ' : '') + t('info_' + e.code, e) + (e.detail ? ` (${e.detail})` : ''))),
+  info: (e) => ajouter(h('div.fin-tour' + (['relais_aucun', 'participant_quota_seul'].includes(e.code) ? '.echec' : ''), {}, (e.auteur ? e.auteur.nom + ' · ' : '') + t('info_' + e.code + (e.code === 'discussion_redemarree' && e.coupe ? '_coupe' : ''), e) + (e.detail ? ` (${e.detail})` : ''))),
+  // Vérification en fin de tour (serveur/verification.mjs) : ce qui a été vérifié, ce qui ne va pas, la capture.
+  verification: (e) => {
+    if (e.statut === 'en_cours' || e.statut === 'fin') return; // en cours, ou rien eu à vérifier : pas de carte
+    const lignes = [];
+    if (e.essais) lignes.push(h('p', {}, t(e.essais.ok ? 'verif_essais_ok' : 'verif_essais_ko', e.essais)), e.essais.extrait ? h('pre', {}, e.essais.extrait) : null);
+    for (const p of e.pages || []) if (p.erreurs?.length) lignes.push(h('p', {}, `${p.chemin} (${p.statut ?? '?'})`), h('ul', {}, p.erreurs.map((x) => h('li', {}, x))));
+    if (e.sauts?.length) lignes.push(h('p.aide', {}, t('verif_sauts', { liste: e.sauts.map((x) => (aTexte('verif_saut_' + x) ? t('verif_saut_' + x) : x)).join(', ') })));
+    if (e.image?.donnees) lignes.push(h('img', { src: `data:${e.image.type};base64,${e.image.donnees}`, alt: '' }));
+    else if (e.imageVue) lignes.push(h('p.aide', {}, t('verif_capture_vue')));
+    if (e.video) lignes.push(h('p.aide', {}, t('verif_video', { chemin: e.video })));
+    ajouter(h('div.verification.' + (e.statut === 'ok' ? 'ok' : e.statut === 'probleme' ? 'probleme' : 'rien'), {}, h('strong', {}, t('verif_' + (['ok', 'probleme'].includes(e.statut) ? e.statut : 'rien'))), lignes));
+  },
   salon_pause: (e) => ajouter(h('div.fin-tour', {}, t(e.restant ? 'salon_pause_reste' : 'salon_pause', { n: e.prises }))),
   erreur: (e) => ajouter(h('div.fin-tour.echec', {}, `${t('erreur')} : ${e.message}`)),
   // Mode orchestre : la cheffe confie une tâche à un sous-agent (IA et modèle choisis par elle).

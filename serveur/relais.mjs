@@ -5,12 +5,13 @@ import { tousLesComptes } from './comptes.mjs';
 import { etatDuCompte, fournisseurDe } from './fournisseurs/index.mjs';
 import { estLimite } from './fournisseurs/claude-normaliser.mjs';
 import { consigneDeProjet } from './projets.mjs';
+import { consigneMethode } from './consigne-methode.mjs';
 import { connecteursPour } from './connecteurs.mjs';
 import { outilsPour } from './outils-discussions.mjs';
 import { ligneDeMessage } from './entre-discussions.mjs';
 import { consigneMemoire } from './memoire-discussion.mjs';
 
-const ORDRE = { claude: 0, codex: 1, copilot: 1, gemini: 2, qwen: 3, api: 4 };
+const ORDRE = { claude: 0, codex: 1, copilot: 1, junie: 1, gemini: 2, qwen: 3, api: 4 };
 const MAX_HISTOIRE = 20_000;
 /**
  * Limite d'utilisation atteinte sans heure de remise à zéro connue (Claude la donne, pas toujours les autres) : pas
@@ -73,6 +74,7 @@ export function consigneRelais(ancien, journal, motif = 'limite') {
     demande: `Tu prends le relais d'une autre IA (« ${ancien} »), à la demande de l'utilisateur, au milieu de cette conversation.`,
     equipe: `L'utilisateur vient de changer l'équipe d'IA de cette conversation (jusqu'ici : ${ancien}). Tu la rejoins en cours de route.`,
     redemarrage: "Tu reprends une conversation interrompue par un redémarrage du serveur (ce qui était en cours s'est arrêté).",
+    discussion: "L'utilisateur vient de redémarrer cette conversation (l'IA d'avant était peut-être bloquée) : tu la reprends, ce qui était en cours s'est arrêté.",
     dossier: `L'utilisateur vient de ranger cette conversation dans un autre projet (${ancien}) : tu travailles maintenant dans le dossier de ce projet, plus dans l'ancien.`,
   }[motif];
   return [
@@ -121,7 +123,7 @@ export function piloteAvecRelais({ s, compte, dossier, modele, mode, reprise, ef
       modele: premier ? modele : undefined,
       reprise: premier ? reprise : undefined,
       effort: premier ? effort : undefined,
-      consigne: [consigneDeProjet(dossier), consigneMemoire(s.id), consigneEnPlus].filter(Boolean).join('\n\n'),
+      consigne: [consigneDeProjet(dossier), consigneMethode(dossier), consigneMemoire(s.id), consigneEnPlus].filter(Boolean).join('\n\n'),
       connecteurs: connecteursPour(c),
       outilsDw: outilsPour(c, { session: s.id }),
     }, recevoir);

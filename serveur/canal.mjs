@@ -24,6 +24,8 @@ import { lireOrdre, trier } from './ordre.mjs';
 import { listerSkins } from './skins.mjs';
 import { ordresTerminaux } from './terminaux.mjs';
 import { ordresFichier } from './ouvrir-fichier.mjs';
+import { ordresMethode, dossierDeTravail, copieDeReprise, infoCopie } from './ordres-methode.mjs';
+import { supprimerCopie, copieDuChemin } from './copies.mjs';
 
 const NOM_PROJET = /^[A-Za-z0-9][A-Za-z0-9._-]{0,60}$/;
 const MAX_TEXTE = 200_000;
@@ -161,20 +163,32 @@ export function brancher(ws, jeton) {
     },
 
     async ouvrir(m) {
-      const commun = {
-        dossier: resoudreProjet(m.projet),
-        titre: typeof m.titre === 'string' ? m.titre.slice(0, 80) : '',
-      };
+      const projet = resoudreProjet(m.projet);
+      const titre = typeof m.titre === 'string' ? m.titre.slice(0, 80) : '';
+      const salon = Array.isArray(m.participants) && m.participants.length > 1;
+      const c0 = salon ? null : compte(String(m.compte || 'defaut'));
+      const reprise0 = c0?.defaut && typeof m.reprise === 'string' && /^[0-9a-f-]{36}$/.test(m.reprise) ? m.reprise : undefined;
+      // Méthode de travail : une discussion rouverte retourne dans sa copie ; une nouvelle en a une si la méthode le
+      // veut (methode.mjs, copies.mjs). Une discussion enregistrée de Claude Code se reprend dans son dossier.
+      const travail = reprise0
+        ? await copieDeReprise(projet, m.copie).then((copie) => ({ dossier: copie?.chemin || projet, copie }))
+        : await dossierDeTravail(projet, { titre, avecOutils: salon || c0.type !== 'api' });
+      const commun = { dossier: travail.dossier, copie: travail.copie || null, titre };
       const modeleDe = (v) => (typeof v === 'string' && v ? v.slice(0, 120) : undefined);
       let s;
-      if (Array.isArray(m.participants) && m.participants.length > 1) {
-        s = await ouvrirSession({ ...commun, participants: preparerParticipants(m.participants), mode: MODES.includes(m.mode) ? m.mode : 'default', echanges: m.echanges });
-      } else {
-        const c = compte(String(m.compte || 'defaut'));
-        const reprise = c.defaut && typeof m.reprise === 'string' && /^[0-9a-f-]{36}$/.test(m.reprise) ? m.reprise : undefined;
-        if (reprise && enDeplacement(reprise)) throw new Error('discussion_occupee'); // copie en cours (« Ranger »)
-        s = await ouvrirSession({ ...commun, compte: c, modele: modeleDe(m.modele), mode: MODES.includes(m.mode) ? m.mode : 'default', reprise, orchestre: m.orchestre === true, effort: EFFORTS.includes(m.effort) ? m.effort : undefined });
+      try {
+        if (salon) {
+          s = await ouvrirSession({ ...commun, participants: preparerParticipants(m.participants), mode: MODES.includes(m.mode) ? m.mode : 'default', echanges: m.echanges });
+        } else {
+          if (reprise0 && enDeplacement(reprise0)) throw new Error('discussion_occupee'); // copie en cours (« Ranger »)
+          s = await ouvrirSession({ ...commun, compte: c0, modele: modeleDe(m.modele), mode: MODES.includes(m.mode) ? m.mode : 'default', reprise: reprise0, orchestre: m.orchestre === true, effort: EFFORTS.includes(m.effort) ? m.effort : undefined });
+        }
+      } catch (e) {
+        // Discussion refusée (trop de discussions, mémoire…) : la copie neuve, encore vide, ne reste pas derrière.
+        if (travail.copie && !reprise0) await supprimerCopie(travail.copie).catch(() => {});
+        throw e;
       }
+      if (travail.copie && !reprise0 && !s.journal.some((e) => e.code === 'copie')) s.emettre(infoCopie(travail.copie));
       ordres.attacher({ session: s.id });
     },
 
@@ -194,7 +208,9 @@ export function brancher(ws, jeton) {
       const s = session(m.session);
       if (s.demenagement) throw new Error('discussion_en_rangement'); // son IA redémarre ailleurs (demenager-session.mjs)
       // Mémoire changée par la personne depuis : ses IA la reçoivent à jour avec ce message (le fil ne montre que lui).
-      envoyerAvecMemoire(s, messageAvecFichiers(texte, s.dossier, m.fichiers, s.avecOutils));
+      // Discussion dans sa copie de travail : les fichiers joints arrivent dans le projet (fichiers.mjs).
+      const copie = copieDuChemin(s.dossier);
+      envoyerAvecMemoire(s, messageAvecFichiers(texte, s.dossier, m.fichiers, s.avecOutils, copie && path.join(RACINE_PROJETS, copie.projet)));
     },
 
     memoire_lire(m) {
@@ -220,7 +236,7 @@ export function brancher(ws, jeton) {
     permission(m) {
       if (!['autoriser', 'toujours', 'refuser'].includes(m.decision)) throw new Error('decision_invalide');
       const s = session(m.session);
-      if (repondreDemande(s.id, String(m.id), m)) return; // question d'une IA autre que Claude, ou message à accepter
+      if (repondreDemande(s.id, String(m.id), m)) return; // question d'une IA autre que Claude
       if (repondreDemandeMemoire(s.id, String(m.id), m)) return; // nouvelles instructions de mémoire proposées par une IA
       s.pilote.repondrePermission(String(m.id), {
         decision: m.decision,
@@ -241,7 +257,8 @@ export function brancher(ws, jeton) {
   const voix = { ordres: ordresVoix(envoyer) }; // voix naturelles de l'équipe en direct (voix.mjs)
   const terminaux = ordresTerminaux(envoyer); // terminaux du serveur, panneau sous la saisie (terminaux.mjs)
   const fichiersCites = ordresFichier(envoyer); // fichiers cités par les IA, ouverts dans l'aperçu (ouvrir-fichier.mjs)
-  for (const lot of [projetsEtFichiers, dictee, voix, terminaux, fichiersCites]) {
+  const methode = ordresMethode(envoyer, () => envoyer(etatGeneral())); // méthode de travail (ordres-methode.mjs)
+  for (const lot of [projetsEtFichiers, dictee, voix, terminaux, fichiersCites, methode]) {
     for (const [nom, f] of Object.entries(lot.ordres)) if (!Object.hasOwn(ordres, nom)) ordres[nom] = f;
   }
 
@@ -278,6 +295,7 @@ export function brancher(ws, jeton) {
     projetsEtFichiers.fermer();
     dictee.fermer();
     terminaux.fermer();
+    methode.fermer();
     for (const quitter of abonnements.values()) quitter();
     abonnements.clear();
   });

@@ -12,6 +12,20 @@ const FICHIER_JETON = path.join(DOSSIER_CONFIG, 'jeton');
 /** Racine des projets : rien ne s'ouvre en dehors. */
 export const RACINE_PROJETS = realpathSync(process.env.DEVWORKSHOP_ROOT || path.join(homedir(), 'dev'));
 
+/**
+ * Copies de travail des discussions (copies.mjs) : <racine>/.dw-copies/<projet>/<copie>, HORS du dossier du projet.
+ * Vécu le 27/11/2026 : rangées dans <projet>/.worktrees/, Vitest lancé dans le projet y trouvait aussi les essais de
+ * chaque copie (trois fois le même essai avec deux copies) ; le serveur de développement du projet les surveillait.
+ */
+export const NOM_DOSSIER_COPIES = '.dw-copies';
+export const DOSSIER_COPIES = path.join(RACINE_PROJETS, NOM_DOSSIER_COPIES);
+
+/** Nom du projet d'un dossier : le premier dossier sous la racine, ou, pour une copie de travail, son projet. */
+export function projetDuDossier(dossier) {
+  const rel = path.relative(RACINE_PROJETS, path.resolve(String(dossier || ''))).split(path.sep);
+  return rel[0] === NOM_DOSSIER_COPIES ? rel[1] || '' : rel[0];
+}
+
 /** Lit le jeton, ou le crée à la première exécution (fichier lisible par le seul propriétaire). */
 export function chargerJeton() {
   try {
@@ -77,7 +91,7 @@ export function resoudreProjet(demande) {
 export const EN_TETES_SECURITE = {
   'Content-Security-Policy':
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-    "connect-src 'self' ws://localhost:* ws://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "connect-src 'self' ws://localhost:* ws://127.0.0.1:*; frame-src 'self' http://*.localhost:*; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',

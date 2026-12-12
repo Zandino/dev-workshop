@@ -6,11 +6,12 @@
 // de toi ou qui vient d'agir, avec sa bulle ; quand il travaille sur un fichier, un terminal ou un navigateur, il
 // « partage son écran » en grand et sa tuile passe en incrustation. Une voix lit ce qu'ils disent, un à la fois.
 // Modèle : equipe-etat.js ; personnages et décors : avatars.js ; voix : voix-equipe.js.
-import { h, notifier } from './dom.js';
+import { h, notifier, icone } from './dom.js';
 import { t, ajouterTextes, langue } from './i18n.js';
 import { pastilleLogo } from './logos.js';
 import { detailOutil } from './outils.js';
 import { scene, couleurDe } from './avatars.js';
+import { repartitionJetons } from './equipe-jetons.js';
 import { creerEquipe } from './equipe-etat.js';
 import { parlerMembre, taire, etatVoix, moteurVoix, choisirMoteur, installerVoix, modeVoix, choisirModeVoix, surModeVoix, MODES_VOIX, volumeVoix, choisirVolume } from './voix-equipe.js';
 
@@ -28,7 +29,7 @@ ajouterTextes({
     toi: 'Toi', humain: 'Humain', toi_attendu: '{qui} t’attend', repondre_conversation: 'Répondre',
     rien_fichier: 'Aucun fichier modifié pour l’instant.', rien_terminal: 'Aucune commande pour l’instant.', rien_navigateur: 'Pas de navigateur pour l’instant.',
     capture_non_gardee: 'Capture non gardée (elle ne s’affiche qu’en direct).', en_cours: 'en cours…', dit_accord: '{nom} a besoin de toi.',
-    voix_volume: 'Volume des voix', voix_mode_tout: '🔊 Tout dire', voix_mode_essentiel: '🔔 L’essentiel', voix_mode_non: '🔇 Muet',
+    voix_volume: 'Volume des voix', voix_mode_tout: 'Tout dire', voix_mode_essentiel: 'L’essentiel', voix_mode_non: 'Muet',
     voix_mode_aide: 'L’essentiel : seulement « … a besoin de toi » et « travail terminé », pour toutes les discussions',
     equipe_agrandir: 'Agrandir', equipe_reduire: 'Remettre à droite du fil', equipe_detacher: 'Détacher dans une fenêtre',
     equipe_rattacher: 'Remettre dans la fenêtre principale', equipe_fermer: 'Fermer l’équipe', equipe_largeur: 'Glisser pour changer la largeur (double-clic : largeur d’origine)',
@@ -48,7 +49,7 @@ ajouterTextes({
     toi: 'You', humain: 'Human', toi_attendu: '{qui} is waiting for you', repondre_conversation: 'Answer',
     rien_fichier: 'No file edited yet.', rien_terminal: 'No command yet.', rien_navigateur: 'No browser yet.',
     capture_non_gardee: 'Screenshot not kept (it only shows live).', en_cours: 'running…', dit_accord: '{nom} needs you.',
-    voix_volume: 'Voice volume', voix_mode_tout: '🔊 Say everything', voix_mode_essentiel: '🔔 Essentials', voix_mode_non: '🔇 Muted',
+    voix_volume: 'Voice volume', voix_mode_tout: 'Say everything', voix_mode_essentiel: 'Essentials', voix_mode_non: 'Muted',
     voix_mode_aide: 'Essentials: only “… needs you” and “work finished”, for every conversation',
     equipe_agrandir: 'Enlarge', equipe_reduire: 'Back to the right of the thread', equipe_detacher: 'Detach into a window',
     equipe_rattacher: 'Back into the main window', equipe_fermer: 'Close the team', equipe_largeur: 'Drag to change the width (double-click: original width)',
@@ -58,7 +59,7 @@ ajouterTextes({
 });
 
 const PARTAGE_RECENT = 30_000; // un écran touché il y a moins de 30 s est « partagé » en grand
-const ICONE = { travaille: '⚙', ecrit: '✎', reflechit: '…', attend: '🔗', besoin: '✋', bloque: '⌛', fini: '✓', erreur: '✕', pret: '●' };
+const ICONE = { travaille: '●', ecrit: '✎', reflechit: '…', attend: '◷', besoin: '!', bloque: '‖', fini: '✓', erreur: '✕', pret: '○' }; // signes, pas d'emoji
 
 const zone = () => document.getElementById('equipe');
 let equipe = creerEquipe();
@@ -79,11 +80,11 @@ function effets(etat) {
   const points = () => [h('i'), h('i'), h('i')];
   if (etat === 'travaille' || etat === 'ecrit') return h('div.effets.frappe', {}, h('span.bulle-frappe', {}, points()));
   if (etat === 'reflechit') return h('div.effets.pensee', {}, h('span.bulle-pensee', {}, points()));
-  if (etat === 'besoin') return h('div.effets.besoin', {}, h('span.main-effet', {}, '✋'));
+  if (etat === 'besoin') return h('div.effets.besoin', {}, h('span.main-effet', {}, icone('main')));
   if (etat === 'bloque') return h('div.effets.dodo', {}, h('span', {}, 'z'), h('span', {}, 'z'), h('span', {}, 'z'));
   if (etat === 'fini') return h('div.effets.confettis', {}, Array.from({ length: 14 }, () => h('i')));
   if (etat === 'erreur') return h('div.effets.alerte');
-  if (etat === 'attend') return h('div.effets.attente', {}, h('span.sablier-effet', {}, '⏳'));
+  if (etat === 'attend') return h('div.effets.attente', {}, h('span.sablier-effet', {}, '⧗'));
   return null;
 }
 
@@ -197,7 +198,7 @@ function titreFenetre(m, genre) {
 function fenetrePartagee(m, genre) {
   return h('section.fenetre-partagee', {},
     h('header.barre-fenetre', {}, h('span.feux', {}, h('i'), h('i'), h('i')), h('span.titre-fenetre', {}, titreFenetre(m, genre)),
-      h('span.puce-partage', {}, '🖥 ' + t('eq_partage', { nom: m.prenom }))),
+      h('span.puce-partage', {}, icone('bureau'), t('eq_partage', { nom: m.prenom }))),
     h('div.contenu-fenetre', {}, contenuEcran(m, genre)),
     m.ecran.terminal && genre === 'terminal' && m.ecran.terminal.sortie !== null ? h('footer.pied-fenetre', {}, `✓ ${m.ecran.terminal.commande.split(' ')[0]}`) : null);
 }
@@ -263,20 +264,20 @@ function tuile(m, { vedette = false, incrustee = false } = {}) {
   h('span.puce-etat', {}, `${ICONE[v.etat] || ''} ${phraseEtat(m, v)}`),
   parle === m.cle ? h('span.ondes', { title: t('parle') }, h('i'), h('i'), h('i'), h('i')) : null,
   m.echecs ? h('span.puce-echecs', {}, `✕ ${m.echecs}`) : null,
-  v.commandeLongue || m.boucle ? h('span.puce-alerte', {}, v.commandeLongue ? '⏱ ' + t('eq_longue') : '↻ ' + t('eq_boucle')) : null,
+  v.commandeLongue || m.boucle ? h('span.puce-alerte', {}, v.commandeLongue ? '◷ ' + t('eq_longue') : '↻ ' + t('eq_boucle')) : null,
   vedette && m.parole && !incrustee ? h('p.bulle-parole', {}, pourLaVoix(m.parole) || String(m.parole).slice(0, 280)) : null,
   vedette && !m.parole && m.ordre && !incrustee ? h('p.bulle-parole', {}, t('eq_mission', { ordre: String(m.ordre).slice(0, 200) })) : null,
   h('footer.puces-bas', {},
     h('span.puce-nom', {}, m.prenom),
     incrustee ? null : h('span.puce', {}, chef ? `${equipe.fonctionDe(m)} · ${t('eq_de', { qui: chef.prenom })}` : equipe.fonctionDe(m)),
-    incrustee || !m.jetons ? null : h('span.puce', {}, `⚡${jetonsCourts(m.jetons)}`)));
+    incrustee || !m.jetons ? null : h('span.puce', {}, t('jetons_n', { n: jetonsCourts(m.jetons) }))));
 }
 
 function tuileToi() {
   const attendu = [...equipe.membres.values()].filter((m) => equipe.vue(m).etat === 'besoin').map((m) => m.prenom);
   return h('article.tuile-appel.toi' + (attendu.length ? '.attendu' : ''), { onclick: () => attendu.length && allerRepondre() },
-    h('div.scene-toi', {}, h('span.icone-toi', {}, attendu.length ? '✋' : '🙂')),
-    attendu.length ? h('span.puce-etat', {}, `✋ ${t('toi_attendu', { qui: attendu.join(', ') })}`) : null,
+    h('div.scene-toi', {}, h('span.icone-toi', {}, icone(attendu.length ? 'main' : 'sourire'))),
+    attendu.length ? h('span.puce-etat', {}, t('toi_attendu', { qui: attendu.join(', ') })) : null,
     attendu.length ? h('button.principal.repondre-toi', { type: 'button', onclick: (e) => { e.stopPropagation(); allerRepondre(); } }, t('repondre_conversation')) : null,
     h('footer.puces-bas', {}, h('span.puce-nom', {}, t('toi')), h('span.puce', {}, t('humain'))));
 }
@@ -310,7 +311,7 @@ function arbre() {
       h('strong', {}, editable(m, 'prenom', m.prenom)), h('span.fonction', {}, editable(m, 'fonction', equipe.fonctionDe(m))),
       h('span.ia-arbre', {}, pastilleLogo(m.ia.compte, m.ia.nom), m.ia.nom),
       h('span.etat-arbre', {}, `${ICONE[v.etat] || ''} ${phraseEtat(m, v)}`),
-      m.jetons ? h('span.jetons-arbre', {}, `⚡${jetonsCourts(m.jetons)}`) : null,
+      m.jetons ? h('span.jetons-arbre', {}, t('jetons_n', { n: jetonsCourts(m.jetons) })) : null,
       niveau && m.ordre ? h('p.mission-arbre', {}, t('eq_mission', { ordre: String(m.ordre).slice(0, 240) })) : null);
   }));
 }
@@ -321,10 +322,10 @@ function listeAgents() {
     h('h3', {}, t('agents_n', { n: membres.length })),
     membres.map((m) => {
       const v = equipe.vue(m);
-      return h('div.carte-agent.etat-' + v.etat + (epingle === m.cle ? '.epinglee' : ''), { style: `--couleur-membre: ${couleurDe(m.style)}`, dataset: { cle: m.cle }, onclick: () => { epingle = epingle === m.cle ? null : m.cle; redessiner(); } },
+      return h('div.carte-agent.etat-' + v.etat + (m.parent ? '.sous' : '') + (epingle === m.cle ? '.epinglee' : ''), { style: `--couleur-membre: ${couleurDe(m.style)}`, dataset: { cle: m.cle }, onclick: () => { epingle = epingle === m.cle ? null : m.cle; redessiner(); } },
         h('div.ligne-carte', {}, h('span.point-membre'), h('strong', {}, editable(m, 'prenom', m.prenom)), h('span.fonction', {}, editable(m, 'fonction', equipe.fonctionDe(m)), m.parent && equipe.membres.get(m.parent) ? ` · ${t('eq_de', { qui: equipe.membres.get(m.parent).prenom })}` : '')),
         h('div.etat-carte', {}, `${ICONE[v.etat] || ''} ${phraseEtat(m, v)}`));
-    }));
+    }), repartitionJetons(membres, couleurDe, jetonsCourts));
 }
 
 /** Moteur de voix : naturelles (serveur, à installer une fois) ou celles du système. */
@@ -350,12 +351,12 @@ function entete() {
   return h('header.entete-appel', {},
     h('div.titre-appel', {}, h('strong', {}, t('equipe'))),
     h('div.compteurs', {},
-      c.jetons ? puce('jetons', '⚡ ' + t('jetons_n', { n: jetonsCourts(c.jetons) })) : null,
+      c.jetons ? puce('jetons', t('jetons_n', { n: jetonsCourts(c.jetons) })) : null,
       c.contexte !== null ? puce('ctx', `ctx ${c.contexte}%`) : null,
-      puce('travail', '⚙ ' + t('au_travail_n', { n: c.travaillent })),
-      c.attendent ? puce('attente', '🔗 ' + t('en_attente_n', { n: c.attendent })) : null,
+      puce('travail', t('au_travail_n', { n: c.travaillent })),
+      c.attendent ? puce('attente', t('en_attente_n', { n: c.attendent })) : null,
       c.finis ? puce('finis', '✓ ' + t('termines_n', { n: c.finis })) : null,
-      puce('membres', `👥 ${c.membres}  ${duree(c.duree)}`)),
+      puce('membres', [icone('groupe'), `${c.membres}  ${duree(c.duree)}`])),
     h('nav.vues-appel', {}, ['appel', 'arbre'].map((nom) => h('button' + (vueCourante === nom ? '.actif' : ''), { type: 'button', onclick: () => { vueCourante = nom; redessiner(); } }, t('vue_' + nom)))),
     choixModeVoix(),
     modeVoix() === 'non' ? null : curseurVolume(),
@@ -378,12 +379,12 @@ const curseurVolume = () => h('input.volume-voix', { type: 'range', min: '0', ma
 
 /** Agrandir / remettre à droite, détacher (ou rattacher, dans la fenêtre détachée), fermer. */
 function boutonsAffichage() {
-  const bouton = (icone, titre, faire) => h('button.icone-appel', { type: 'button', title: titre, 'aria-label': titre, onclick: faire }, icone);
-  if (enFenetre) return h('span.boutons-appel', {}, bouton('⇱', t('equipe_rattacher'), () => { poster({ t: 'rattacher' }); window.close(); }));
+  const bouton = (nom, titre, faire) => h('button.icone-appel', { type: 'button', title: titre, 'aria-label': titre, onclick: faire }, icone(nom));
+  if (enFenetre) return h('span.boutons-appel', {}, bouton('rattacher', t('equipe_rattacher'), () => { poster({ t: 'rattacher' }); window.close(); }));
   return h('span.boutons-appel', {},
-    affichage === 'grand' ? bouton('⤡', t('equipe_reduire'), () => afficher('panneau')) : bouton('⤢', t('equipe_agrandir'), () => afficher('grand')),
-    bouton('⧉', t('equipe_detacher'), detacher),
-    bouton('✕', t('equipe_fermer'), () => afficher('ferme')));
+    affichage === 'grand' ? bouton('reduire', t('equipe_reduire'), () => afficher('panneau')) : bouton('agrandir', t('equipe_agrandir'), () => afficher('grand')),
+    bouton('detacher', t('equipe_detacher'), detacher),
+    bouton('fermer', t('equipe_fermer'), () => afficher('ferme')));
 }
 
 /** La poignée du panneau : glisser change sa largeur (gardée), double-clic la remet d'origine. */

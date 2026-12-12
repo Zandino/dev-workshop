@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fournisseurDe } from './fournisseurs/index.mjs';
 import { ouvrirSalon } from './salon.mjs';
-import { RACINE_PROJETS } from './securite.mjs';
+import { RACINE_PROJETS, projetDuDossier } from './securite.mjs';
 import { ouvrirOrchestre } from './orchestre.mjs';
 import { piloteAvecRelais, consigneRelais, nomCompte } from './relais.mjs';
 import { compte } from './comptes.mjs';
@@ -14,6 +14,9 @@ import { libererDictee } from './dictee.mjs';
 import { brancherDiscussions, suivreEvenement, fermetureDe, oublierDemandes, remettreTours } from './entre-discussions.mjs';
 import { oublierJetons } from './outils-discussions.mjs';
 import { brancherMemoire, lireMemoire, deplacerMemoire, oublierDemandesMemoire } from './memoire-discussion.mjs';
+import { arreterEnvironnement } from './environnements.mjs';
+import { suivreVerification } from './verification.mjs';
+import { surveillerPr } from './suivi-pr.mjs';
 
 const MAX_JOURNAL = 4000;
 const MAX_SESSIONS = 8;
@@ -51,7 +54,9 @@ surveillerMemoire((m) => {
 /** Sessions sauvegardées qui ne tournent plus (serveur redémarré entre-temps). */
 export const interrompues = () => listerInterrompues(new Set(sessions.keys()));
 
-const projetDe = (s) => path.relative(RACINE_PROJETS, s.dossier) || '.';
+// Le projet est le premier dossier sous la racine ; une discussion dans une copie de travail reste rangée sous son
+// projet (securite.mjs, projetDuDossier).
+const projetDe = (s) => projetDuDossier(s.dossier) || '.';
 
 function resume(s) {
   return {
@@ -66,6 +71,7 @@ function resume(s) {
     attente: s.attente.size > 0,
     nonLu: s.nonLu || null, // 'fini' ou 'echec' : tour terminé pendant que personne ne regardait (veille.mjs)
     origine: s.origine || null,
+    copie: s.copie ? { branche: s.copie.branche, base: s.copie.base, principale: s.copie.principale || null } : null,
     equipe: s.participantsComplets, // à plusieurs : comptes, modèles et noms, pour modifier l'équipe à l'écran
     echanges: s.echanges || null,
     creeLe: s.creeLe,
@@ -73,6 +79,11 @@ function resume(s) {
 }
 
 const rejouer = (s, absentDepuis) => ({ t: 'rejouer', session: s.id, resume: resume(s), etat: s.etat, evenements: s.journal, absentDepuis });
+
+/** Envoie `e` aux écrans qui suivent `s`, sans l'écrire dans son journal (état d'un environnement d'essai…). */
+export function diffuser(s, e) {
+  for (const envoyer of s.abonnes) envoyer({ ...e, session: s.id });
+}
 
 /** Les écrans qui suivent `s` la reçoivent de nouveau en entier (équipe ou projet changé). */
 export function rejouerAuxAbonnes(s) {
@@ -90,6 +101,12 @@ export function emetteurDe(s) {
 export function listerVivantes() {
   return [...sessions.values()].filter((s) => !s.etat.ferme).map(resume);
 }
+
+/** Discussions de ce dossier même qui sont en plein tour (voir « Ramener » d'une copie, ordres-methode.mjs). */
+export const occupesDans = (dossier) => [...sessions.values()].filter((s) => !s.etat.ferme && s.etat.occupe && path.resolve(s.dossier) === path.resolve(dossier)).length;
+
+/** Discussions ouvertes, avec outils, qui travaillent dans ce dossier même (pas dans une copie) : voir copies.mjs. */
+export const occupantsDu = (dossier) => [...sessions.values(), ...naissantes.values()].filter((s) => !s.etat.ferme && s.avecOutils && path.resolve(s.dossier) === path.resolve(dossier)).length;
 
 // Reprises en cours d'ouverture, par session Claude Code reprise (voir ouvrirSession).
 const reprisesEnCours = new Map();
@@ -116,7 +133,7 @@ export async function ouvrirSession(options) {
   }
 }
 
-async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, reprise, titre, echanges, orchestre, effort, journalInitial, consigneReprise, equipeChangee, origine, cleMemoire }) {
+async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, reprise, titre, echanges, orchestre, effort, journalInitial, consigneReprise, equipeChangee, origine, cleMemoire, copie }) {
   if (listerVivantes().length >= MAX_SESSIONS) throw new Error('trop_de_sessions');
   const salon = Array.isArray(participants) && participants.length > 1;
   const pilotes = listerVivantes().reduce((n, x) => n + (x.participants?.length || 1), 0);
@@ -146,6 +163,8 @@ async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, rep
     origine: origine || reprise || null,
     // Clé de sa mémoire (memoire-discussion.mjs) : gardée à travers redémarrages, changements d'équipe, rangements.
     cleMemoire: cleMemoire || origine || reprise || id,
+    // Copie de travail Git de la discussion (copies.mjs) : { chemin, branche, base, principale, projet } ou null.
+    copie: copie || null,
   };
   s.memoireVue = lireMemoire(s.cleMemoire).version; // ses IA démarrent avec cette version en consigne
 
@@ -156,7 +175,9 @@ async function ouvrirNouvelle({ compte, participants, dossier, modele, mode, rep
       e.memoireRedonnee = true;
       s.prefixeMemoire = null;
     }
-    suivreEvenement(s, e); // messages entre discussions (entre-discussions.mjs)
+    // Messages entre discussions (entre-discussions.mjs) ; une demande d'accord réglée d'elle-même s'arrête là.
+    if (suivreEvenement(s, e)) return;
+    suivreVerification(s, e); // vérification en fin de tour (verification.mjs)
     if (e.t === 'etat') Object.assign(s.etat, { ...e, t: undefined });
     if (e.t === 'pret') Object.assign(s.etat, { sessionId: e.sessionId || s.etat.sessionId, mode: e.mode });
     // Le Claude du serveur : sa propre session devient l'origine de la discussion, une clé qui ne bouge plus (ordre
@@ -262,11 +283,12 @@ const equipeDe = (s) => (s.participants ? s.participants.join(', ') : nomDe(s.co
  * compte }`). La nouvelle équipe reçoit l'historique en consigne ; l'ancienne est fermée et ne parle plus ici. Les
  * écrans qui suivent la discussion la reçoivent rejouée : compte, participants et réglages y changent.
  * `ailleurs` : la même équipe repart dans un autre dossier de projet (discussion rangée, demenager-session.mjs) ;
- * `note`, l'information mise dans le fil.
+ * `note`, l'information mise dans le fil. `redemarrage` : la même équipe relancée à la demande (redemarrer-session.mjs),
+ * même en plein travail : le tour en cours est coupé.
  */
-export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {}) {
+export function changerEquipe(id, equipe, { ailleurs = null, note = null, redemarrage = false } = {}) {
   const s = session(id);
-  if (s.etat.occupe) throw new Error('changement_occupe');
+  if (s.etat.occupe && !redemarrage) throw new Error('changement_occupe');
   if (s.demenagement && !ailleurs) throw new Error('discussion_en_rangement'); // demenager-session.mjs
   const salon = Array.isArray(equipe.participants) && equipe.participants.length > 1;
   const autres = listerVivantes().filter((x) => x.id !== s.id).reduce((n, x) => n + (x.participants?.length || 1), 0);
@@ -284,7 +306,7 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
   const memeClaude = !ailleurs && Boolean(equipe.orchestre) && !s.participants && !s.orchestre && s.compte === c.id && Boolean(sessionId);
   const histoire = memeClaude ? null : ailleurs
     ? consigneRelais(`${projetDe(s)} → ${path.relative(RACINE_PROJETS, ailleurs)}`, s.journal, 'dossier')
-    : consigneRelais(equipeDe(s), s.journal, 'equipe');
+    : consigneRelais(equipeDe(s), s.journal, redemarrage ? 'discussion' : 'equipe');
 
   // La nouvelle équipe parle dès sa création (« pret »…) : ses événements attendent qu'elle soit en place, et
   // ceux de l'ancienne (sa fermeture comprise) ne passent plus une fois la génération changée.
@@ -322,6 +344,7 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
 
   s.pilote = pilote;
   s.dossier = dossier;
+  if (ailleurs) s.copie = null; // rangée dans un autre projet : elle n'y travaille plus dans sa copie
   Object.assign(s.etat, { sessionId: memeClaude ? sessionId : null, modele: equipe.modele || 'default' });
   if (salon) {
     Object.assign(s, {
@@ -338,6 +361,7 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
   oublierDemandes(s.id);
   oublierDemandesMemoire(s.id);
   remettreTours(s);
+  if (s.etat.occupe) s.emettre({ t: 'etat', occupe: false }); // tour coupé par un redémarrage : plus « au travail »
   s.emettre(note || { t: 'info', code: s.orchestre ? 'equipe_orchestre' : 'equipe', qui: s.participants ? s.participants.join(', ') : nomDe(s.compte) });
   enPlace = true;
   for (const e of enAttente.splice(0)) emettre(e);
@@ -348,6 +372,8 @@ export function changerEquipe(id, equipe, { ailleurs = null, note = null } = {})
 
 // Les outils des IA entre discussions voient les sessions ouvertes par ici.
 brancherDiscussions({ session: (id) => sessions.get(id) || null, toutes: () => [...sessions.values()], projetDe, equipeDe });
+// PR des discussions qui ont une copie de travail : retours et essais de CI suivis (suivi-pr.mjs).
+surveillerPr(() => [...sessions.values()]);
 brancherMemoire({ session: (id) => sessions.get(id) || naissantes.get(id) || null });
 
 /** Nouveau titre d'une discussion ouverte (déjà vérifié par l'appelant) : barre, alertes et sauvegarde suivent. */
@@ -369,6 +395,7 @@ export function fermerSession(id, { oublier = true } = {}) {
   fermetureDe(s); // les discussions qui attendaient sa réponse sont prévenues
   oublierDemandesMemoire(id);
   oublierJetons(id);
+  arreterEnvironnement(id); // son serveur de développement ne sert plus à personne (environnements.mjs)
   if (oublier) oublierSession(id);
   signaler();
 }

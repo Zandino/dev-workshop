@@ -9,9 +9,10 @@ import * as codex from './codex.mjs';
 import * as gemini from './gemini.mjs';
 import * as copilot from './copilot.mjs';
 import * as qwen from './qwen.mjs';
+import * as junie from './junie.mjs';
 import { etatCompte as etatClaude } from './claude-compte.mjs';
 
-const FOURNISSEURS = { claude, api, codex, gemini, copilot, qwen };
+const FOURNISSEURS = { claude, api, codex, gemini, copilot, qwen, junie };
 
 /** Connecté ou non, demandé à l'outil officiel du compte. */
 export function etatDuCompte(compte) {

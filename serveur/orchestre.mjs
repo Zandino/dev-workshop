@@ -9,6 +9,7 @@ import * as claude from './fournisseurs/claude.mjs';
 import { listerComptes, compte as compteDe } from './comptes.mjs';
 import { assezPour, REGLE_MEMOIRE } from './memoire.mjs';
 import { consigneDeProjet } from './projets.mjs';
+import { consigneMethode } from './consigne-methode.mjs';
 import { connecteursPour } from './connecteurs.mjs';
 import { outilsPour } from './outils-discussions.mjs';
 import { estLimite } from './fournisseurs/claude-normaliser.mjs';
@@ -24,6 +25,7 @@ const PROFILS = {
   codex: 'ChatGPT / Codex (outils : fichiers, commandes). Bon en développement, scripts, bases de données et SQL, tests. Laisse le modèle vide pour celui du compte.',
   gemini: 'Gemini (outils : fichiers, commandes). Bon pour lire beaucoup de fichiers d’un coup, les images et documents visuels. Un modèle « flash » est économique, « pro » est plus fort ; laisse vide si tu ne connais pas l’identifiant exact.',
   copilot: 'GitHub Copilot (outils : fichiers, commandes ; modèles de plusieurs fournisseurs selon l’abonnement). Bon en développement courant et sur ce qui touche à GitHub.',
+  junie: 'Junie (JetBrains ; outils : fichiers, commandes). Modèles : « mix.normal » = économique, « mix.hard » = fort, « mix.frontier » = le plus fort ; laisse vide pour celui du compte. Bon en développement courant.',
   qwen: 'Agent par clé (Qwen Code, outils : fichiers, commandes) branché sur le modèle indiqué. Souvent économique : bon pour du code simple, des scripts, des tâches répétitives.',
   api: 'IA par API, SANS outils : elle ne lit ni n’écrit aucun fichier. Utile pour un avis, une relecture ou une rédaction à partir du seul texte que tu lui donnes.',
 };
@@ -123,7 +125,7 @@ export function ouvrirOrchestre({ session, compte, dossier, modele, mode, effort
         modele: modeleSous || undefined,
         dossier,
         mode,
-        consigne: [consigneDeProjet(dossier), consigneSousAgent(role)].filter(Boolean).join('\n\n'),
+        consigne: [consigneDeProjet(dossier), consigneMethode(dossier, { verifiee: false }), consigneSousAgent(role)].filter(Boolean).join('\n\n'),
         connecteurs: connecteursPour(c),
         interne: true, // sa session Claude Code n'est pas une discussion à part (sessions-internes.mjs)
       }, recevoir);
@@ -166,7 +168,7 @@ export function ouvrirOrchestre({ session, compte, dossier, modele, mode, effort
       dossier,
       modele,
       mode,
-      consigne: [consigneDeProjet(dossier), consigneMemoire(session), consigneCheffe(), consigneEnPlus].filter(Boolean).join('\n\n'),
+      consigne: [consigneDeProjet(dossier), consigneMethode(dossier, { cheffe: true, verifiee: false }), consigneMemoire(session), consigneCheffe(), consigneEnPlus].filter(Boolean).join('\n\n'),
       reprise: premiere ? reprise : undefined, // session Claude Code reprise : la cheffe garde tout son contexte
       connecteurs: connecteursPour(c),
       outilsDw: outilsPour(c, { session }), // la cheffe seule : ses sous-agents n'écrivent pas aux autres discussions

@@ -22,7 +22,8 @@ export const cleDe = () => null;
 export const oublierCle = () => {};
 
 // --- memoire.mjs : toujours de la place pour une IA ; jamais assez pour travailler « en même temps » (essai déterministe).
-export const assezPour = (_n, enPlus = 0) => !enPlus;
+// DEVWORKSHOP_FAUX_MEMOIRE_LIBRE : toujours de la place (essais de l'écran qui lancent un environnement d'essai).
+export const assezPour = (_n, enPlus = 0) => Boolean(process.env.DEVWORKSHOP_FAUX_MEMOIRE_LIBRE) || !enPlus;
 export const REGLE_MEMOIRE = 'Règle de mémoire.';
 export const verifierPlace = () => {};
 export const surveillerMemoire = () => {};
@@ -31,10 +32,10 @@ export const tuerLesPlusGros = () => [];
 export const aLibererPour = () => 0;
 
 // --- fournisseurs
-export const ouvertures = []; // { compte, consigne }
+export const ouvertures = []; // { compte, consigne, reprise }
 export const envois = []; // { compte, texte }
 export const fermetures = []; // compte
-/** comportements[compte](texte, recevoir) : ce que dit l'IA de ce compte à chaque message reçu. */
+/** comportements[compte](texte, recevoir, options d'ouverture) : ce que dit l'IA de ce compte à chaque message reçu. */
 export const comportements = {};
 /** Réglages de l'essai : `echoUtilisateur` renvoie chaque demande au fil (comme le fait Claude). */
 export const faux = { echoUtilisateur: false };
@@ -42,19 +43,34 @@ export const etatDuCompte = async () => ({ connecte: true });
 
 function piloteFaux(opts, recevoir) {
   const id = opts.compte.id;
-  ouvertures.push({ compte: id, consigne: opts.consigne || '' });
+  ouvertures.push({ compte: id, consigne: opts.consigne || '', reprise: opts.reprise || null });
+  // `demanderAccord(outil)` : une demande d'accord comme celles de Claude, qui rend la décision une fois répondue.
+  const accords = new Map();
+  let n = 0;
+  const avecAccords = { ...opts, demanderAccord: (outil, entree = {}) => new Promise((r) => {
+    const pid = `${id}-accord-${(n += 1)}`;
+    accords.set(pid, r);
+    recevoir({ t: 'permission', id: pid, outil, entree });
+  }) };
   return {
     envoyer(texte) {
       envois.push({ compte: id, texte });
       if (faux.echoUtilisateur) recevoir({ t: 'utilisateur', texte }); // comme Claude : la demande revient au fil
-      setTimeout(() => comportements[id]?.(texte, recevoir), 5);
+      setTimeout(() => comportements[id]?.(texte, recevoir, avecAccords), 5);
     },
     fermer() { fermetures.push(id); },
     interrompre: async () => {},
     reglerMode: async () => {},
     reglerModele: async () => {},
     reglerEffort: async () => {},
-    repondrePermission: () => false,
+    repondrePermission(pid, { decision }) {
+      const r = accords.get(pid);
+      if (!r) return false;
+      accords.delete(pid);
+      recevoir({ t: 'permission_fin', id: pid });
+      r(decision);
+      return true;
+    },
   };
 }
 export const ouvrir = piloteFaux; // fournisseurs/claude.mjs (la cheffe de l'orchestre)
