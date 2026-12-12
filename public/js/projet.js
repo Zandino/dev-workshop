@@ -1,6 +1,6 @@
 // Panneau d'un projet : son contexte (donné à toutes les IA à chaque session), l'export de la session
 // affichée, la mise à la corbeille. Et la corbeille : un projet s'y récupère pendant 30 jours.
-import { h, notifier, dateCourte } from './dom.js';
+import { h, notifier, dateCourte, entetePanneau } from './dom.js';
 import { t, ajouterTextes, langue } from './i18n.js';
 import { dire, ecouter } from './canal.js';
 import { blocMethodeProjet } from './methode.js';
@@ -74,7 +74,7 @@ const fermer = () => {
   panneau().hidden = true;
   mode = null;
 };
-const entete = (titre) => h('header', {}, h('h2', {}, titre), h('button', { type: 'button', onclick: fermer }, t('fermer')));
+const entete = (titre) => entetePanneau({ titre, icone: mode === 'corbeille' ? 'corbeille' : 'dossier', teinte: 'gris', fermer });
 
 /** « Travail sans toi » : ce que l'IA fait sans demander dans ce projet, et ce qui est toujours refusé. */
 const REGLES = [['lectures', 'oui'], ['modifications', 'oui'], ['tests', 'oui'], ['navigateur', 'oui'], ['refuserSuppressions', 'non'], ['refuserReseau', 'non']];

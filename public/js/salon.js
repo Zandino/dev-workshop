@@ -1,7 +1,7 @@
 // Discussion à plusieurs : choix des participants (compte, modèle, nom) et du nombre d'échanges. Depuis une
 // discussion ouverte, le panneau part de son équipe et l'applique à cette discussion, historique compris ; il peut
 // aussi en démarrer une nouvelle.
-import { h } from './dom.js';
+import { h, entetePanneau } from './dom.js';
 import { t, ajouterTextes } from './i18n.js';
 import { libelleCompte } from './comptes.js';
 
@@ -119,7 +119,7 @@ function dessiner() {
       else actions.demarrer(reglages());
       fermer();
     } },
-      h('header', {}, h('h2', {}, t('salon_titre')), h('button', { type: 'button', onclick: fermer }, t('fermer'))),
+      entetePanneau({ titre: t('salon_titre'), sous: t('sous_salon'), icone: 'groupe', teinte: 'rose', fermer }),
       h('p.aide', {}, t(courante ? 'salon_aide_courante' : 'salon_aide')),
       lignes.map(ligne),
       h('div.ajouts', {},

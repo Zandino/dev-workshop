@@ -1,7 +1,7 @@
 // Écran de la « Méthode de travail » (serveur/methode.mjs) : le panneau des réglages du serveur, le bloc « Méthode »
 // des réglages d'un projet (réglages propres, commandes, copies de travail, tickets), et le bandeau de la
 // discussion affichée (sa copie Git, son environnement d'essai, la vérification en cours).
-import { h, notifier } from './dom.js';
+import { h, notifier, entetePanneau } from './dom.js';
 import { t, ajouterTextes, aTexte } from './i18n.js';
 import { dire, ecouter } from './canal.js';
 
@@ -170,7 +170,7 @@ function dessinerPanneau() {
   const base = { ...vue.defaut, ...vue.serveur };
   const corps = h('div.champs-methode', {}, CHAMPS.map(([k, g]) => champ(k, g, vue.serveur[k] ?? (g === 'choix' ? vue.defaut[k] : undefined), { projet: false, base })));
   panneau().replaceChildren(h('div.boite', {},
-    h('header', {}, h('h2', {}, t('methode_titre')), h('button', { type: 'button', onclick: fermer }, t('fermer'))),
+    entetePanneau({ titre: t('methode_titre'), sous: t('sous_methode'), icone: 'reglages', teinte: 'violet', fermer }),
     h('p.aide', {}, t('methode_aide')),
     corps,
     h('div.rangee', {},

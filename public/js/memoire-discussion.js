@@ -1,7 +1,7 @@
 // Mémoire de la discussion affichée (serveur/memoire-discussion.mjs) : bouton 🧠 de l'en-tête. Deux parties : tes
 // instructions (l'IA les suit ; elle peut seulement proposer de les changer) et ce que l'IA retient (elle la tient à
 // jour, tu peux la corriger). Le panneau se recharge quand l'IA y écrit, sauf si tu es en train de le modifier.
-import { h, notifier } from './dom.js';
+import { h, notifier, entetePanneau } from './dom.js';
 import { t, ajouterTextes } from './i18n.js';
 import { dire, ecouter } from './canal.js';
 
@@ -19,9 +19,9 @@ ajouterTextes({
     refus_memoire_trop_longue: 'Mémoire trop longue (8 000 caractères pour les instructions, 12 000 pour ce qui est retenu).',
     refus_memoire_cle: 'Cette discussion n’a pas de mémoire.',
     // Fil : ce qui change dans la mémoire.
-    fil_memoire_ajouter: '🧠 {qui} a noté dans la mémoire : « {texte} »', fil_memoire_remplacer: '🧠 {qui} a réécrit ce qu’il retient dans la mémoire',
-    fil_memoire_ecran: '🧠 Tu as modifié la mémoire de la discussion', fil_memoire_instructions: '🧠 Instructions de la mémoire changées (proposées par {qui}, acceptées par toi)',
-    fil_memoire_refusees: '🧠 Tu as refusé les nouvelles instructions proposées', fil_memoire_redonnee: '🧠 mémoire à jour transmise avec ce message',
+    fil_memoire_ajouter: '{qui} a noté dans la mémoire : « {texte} »', fil_memoire_remplacer: '{qui} a réécrit ce qu’il retient dans la mémoire',
+    fil_memoire_ecran: 'Tu as modifié la mémoire de la discussion', fil_memoire_instructions: 'Instructions de la mémoire changées (proposées par {qui}, acceptées par toi)',
+    fil_memoire_refusees: 'Tu as refusé les nouvelles instructions proposées', fil_memoire_redonnee: 'Mémoire à jour transmise avec ce message',
   },
   en: {
     memoire_court: 'Memory', memoire_bouton: 'Conversation memory: your instructions and what the AI remembers', memoire_titre: 'This conversation’s memory',
@@ -35,9 +35,9 @@ ajouterTextes({
     refus_memoire_changee: 'The AI just changed the memory: it was reloaded, make your change again.',
     refus_memoire_trop_longue: 'Memory too long (8,000 characters for instructions, 12,000 for what is remembered).',
     refus_memoire_cle: 'This conversation has no memory.',
-    fil_memoire_ajouter: '🧠 {qui} noted in the memory: “{texte}”', fil_memoire_remplacer: '🧠 {qui} rewrote what it remembers in the memory',
-    fil_memoire_ecran: '🧠 You changed the conversation memory', fil_memoire_instructions: '🧠 Memory instructions changed (suggested by {qui}, accepted by you)',
-    fil_memoire_refusees: '🧠 You declined the suggested instructions', fil_memoire_redonnee: '🧠 up-to-date memory sent with this message',
+    fil_memoire_ajouter: '{qui} noted in the memory: “{texte}”', fil_memoire_remplacer: '{qui} rewrote what it remembers in the memory',
+    fil_memoire_ecran: 'You changed the conversation memory', fil_memoire_instructions: 'Memory instructions changed (suggested by {qui}, accepted by you)',
+    fil_memoire_refusees: 'You declined the suggested instructions', fil_memoire_redonnee: 'Up-to-date memory sent with this message',
   },
 });
 
@@ -80,7 +80,7 @@ function dessiner(m) {
   retenu.value = m.retenu || '';
   const qui = m.majPar === 'utilisateur' ? t('memoire_toi') : m.majPar;
   panneau().replaceChildren(h('div.boite.boite-memoire', {},
-    h('header', {}, h('h2', {}, `🧠 ${t('memoire_titre')}`), h('button', { type: 'button', onclick: fermer }, t('fermer'))),
+    entetePanneau({ titre: t('memoire_titre'), sous: t('sous_memoire'), icone: 'memoire', teinte: 'orange', fermer }),
     h('p.aide', {}, t('memoire_aide')),
     h('label.champ-memoire', {}, h('h3', {}, t('memoire_instructions')), instructions),
     h('label.champ-memoire', {}, h('h3', {}, t('memoire_retenu')), retenu),
@@ -94,7 +94,7 @@ export function ouvrirMemoire() {
   if (!s) return;
   ouvertPour = s;
   panneau().hidden = false;
-  panneau().replaceChildren(h('div.boite', {}, h('header', {}, h('h2', {}, `🧠 ${t('memoire_titre')}`), h('button', { type: 'button', onclick: fermer }, t('fermer')))));
+  panneau().replaceChildren(h('div.boite', {}, entetePanneau({ titre: t('memoire_titre'), sous: t('sous_memoire'), icone: 'memoire', teinte: 'orange', fermer })));
   dire({ t: 'memoire_lire', session: s });
 }
 

@@ -1,7 +1,7 @@
 // « Toutes les discussions » : celles de tous les projets, avec recherche et filtre par projet.
 // « Ranger » : déplacer une discussion dans un autre projet (créé au passage si besoin) ; elle reprend ensuite
 // dans ce projet, avec sa fiche. Seules les discussions de Claude (compte du serveur) sont enregistrées.
-import { h, dateCourte, normaliser, notifier } from './dom.js';
+import { h, dateCourte, normaliser, notifier, entetePanneau } from './dom.js';
 import { t, ajouterTextes } from './i18n.js';
 import { dire, ecouter } from './canal.js';
 
@@ -47,7 +47,7 @@ function fermer() {
   panneau().hidden = true;
   vue = null;
 }
-const entete = (titre) => h('header', {}, h('h2', {}, titre), h('button', { type: 'button', onclick: fermer }, t('fermer')));
+const entete = (titre, sous = '') => entetePanneau({ titre, sous, icone: 'bulle', fermer });
 
 /** `projet` : filtre de départ (lien « Tout voir » d'un projet). */
 export function ouvrirDiscussions(projet = '') {
@@ -59,7 +59,7 @@ export function ouvrirDiscussions(projet = '') {
     h('option', { value: '' }, t('tous_les_projets')),
     ...projets.map((p) => h('option', { value: p, selected: p === filtre.projet }, p)));
   panneau().replaceChildren(h('div.boite', {},
-    entete(t('toutes_discussions')),
+    entete(t('toutes_discussions'), t('sous_discussions')),
     h('div.filtres', {}, recherche, choix),
     h('p.aide', { id: 'compte-discussions' }),
     h('div.liste-discussions', { id: 'liste-discussions' }),

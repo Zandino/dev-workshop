@@ -1,7 +1,7 @@
 // Panneau des comptes : connexion par compte (Claude, ChatGPT, Google) et IA par adresse (LM Studio, Ollama, API).
 // Le lien de connexion s'ouvre dans le navigateur de la personne ; une clé d'API saisie ici part une fois
 // au serveur et ne revient jamais.
-import { h } from './dom.js';
+import { h, entetePanneau } from './dom.js';
 import { t } from './i18n.js';
 import { dire } from './canal.js';
 import { pastilleLogo } from './logos.js';
@@ -207,7 +207,7 @@ function formulaireAdresse() {
 function dessiner() {
   panneau().replaceChildren(
     h('div.boite', {},
-      h('header', {}, h('h2', {}, t('comptes')), h('button', { type: 'button', onclick: () => (panneau().hidden = true) }, t('fermer'))),
+      entetePanneau({ titre: t('comptes'), sous: t('sous_comptes'), icone: 'personne', fermer: () => (panneau().hidden = true) }),
       h('div.liste-comptes', {}, comptes.map(carte)),
       h('div.deux', {}, formulaireConnexion(), formulaireAdresse()),
     ),

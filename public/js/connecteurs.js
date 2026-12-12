@@ -1,7 +1,7 @@
 // Connecteurs partagés (serveurs MCP) : déclarés une fois, donnés à toutes les IA qui y ont droit.
 // Les valeurs secrètes (variables, en-têtes) partent au serveur et n'en reviennent jamais : l'écran n'en voit
 // que les noms. Laisser une valeur vide à la modification garde l'ancienne.
-import { h, notifier } from './dom.js';
+import { h, notifier, entetePanneau } from './dom.js';
 import { t, ajouterTextes } from './i18n.js';
 import { dire, ecouter } from './canal.js';
 import { libelleCompte } from './comptes.js';
@@ -131,9 +131,8 @@ function acces() {
 
 function dessiner() {
   panneau().replaceChildren(h('div.boite', {},
-    h('header', {}, h('h2', {}, t('connecteurs_titre')), h('span.ressort'),
-      h('button', { type: 'button', title: t('connecteurs_importer_aide'), onclick: () => dire({ t: 'connecteurs_importer' }) }, t('connecteurs_importer')),
-      h('button', { type: 'button', onclick: () => (panneau().hidden = true) }, t('fermer'))),
+    entetePanneau({ titre: t('connecteurs_titre'), sous: t('sous_connecteurs'), icone: 'prise', teinte: 'vert', fermer: () => (panneau().hidden = true),
+      actions: [h('button', { type: 'button', title: t('connecteurs_importer_aide'), onclick: () => dire({ t: 'connecteurs_importer' }) }, t('connecteurs_importer'))] }),
     h('p.aide', {}, t('connecteurs_aide')),
     vue.serveurs.length ? h('div.liste-comptes', {}, vue.serveurs.map(carte)) : h('p.vide', {}, t('connecteurs_vide')),
     h('div.deux', {}, formulaire(), acces())));
