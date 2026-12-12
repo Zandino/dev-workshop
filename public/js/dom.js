@@ -3,6 +3,8 @@ import { marked } from '/tiers/marked.js';
 import DOMPurify from '/tiers/purify.js';
 import { langue } from './i18n.js';
 
+export { icone } from './icones.js'; // icônes au trait, à portée de tous les modules qui dessinent
+
 /** h('div.classe', { onclick }, enfant, 'texte') */
 export function h(selecteur, attributs = {}, ...enfants) {
   const [balise, ...classes] = selecteur.split('.');

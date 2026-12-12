@@ -1,64 +1,70 @@
-/* Couleurs, typographie et éléments de base. Style sobre et moderne : surfaces douces, coins arrondis, un accent.
-   Thème clair et sombre selon le système. Polices du système seulement (aucun chargement extérieur). */
+/* Couleurs, typographie et éléments de base. Direction « Bifrost » : fond nuit avec deux halos, surfaces en verre
+   (flou, liseré clair), boutons en pilules, un accent bleu. Sombre par défaut ; les variables du thème clair sont
+   prêtes (data-theme="clair" sur <html>) mais rien ne l'active encore. Polices du système seulement. */
 :root {
-  --fond: #f7f7f9;
-  --surface: #ffffff;
-  --surface-2: #f1f1f4;
-  --surface-3: #e8e8ed;
-  --trait: #e4e4ea;
-  --trait-fort: #d2d2da;
-  --texte: #18181b;
-  --texte-doux: #6b6b76;
-  --accent: #4169e1;
-  --accent-doux: rgba(65, 105, 225, 0.1);
+  --fond: #05060c;
+  --halo-bleu: rgba(69, 96, 242, 0.5);
+  --halo-violet: rgba(191, 90, 242, 0.35);
+  --verre: rgba(28, 28, 34, 0.72);
+  --verre-fort: rgba(20, 20, 26, 0.86);
+  --flou: blur(40px) saturate(1.4);
+  --lisere: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-2: rgba(255, 255, 255, 0.1);
+  --surface-3: rgba(255, 255, 255, 0.16);
+  --surface-pleine: #17171d; /* menus déroulants, bulles : pas de transparence sous du texte qui bouge */
+  --creux: rgba(0, 0, 0, 0.35); /* blocs de code, champs, écran partagé */
+  --trait: rgba(255, 255, 255, 0.08);
+  --trait-fort: rgba(255, 255, 255, 0.14);
+  --texte: #f5f5f7;
+  --texte-2: #e4e4e7;
+  --texte-doux: #a1a1aa; /* 7,6:1 sur le fond, 6,4:1 sur le verre */
+  --accent: #4560f2;
+  --accent-texte: #9db0ff; /* l'accent comme couleur de texte : #4560f2 seul n'atteint pas 4,5:1 sur le verre */
+  --accent-doux: rgba(69, 96, 242, 0.24);
   --sur-accent: #ffffff;
-  --plein: #18181b;
-  --sur-plein: #ffffff;
-  --vert: #16a34a;
-  --vert-doux: rgba(22, 163, 74, 0.12);
-  --rouge: #dc2626;
-  --rouge-doux: rgba(220, 38, 38, 0.1);
-  --orange: #d97706;
-  --orange-doux: rgba(217, 119, 6, 0.12);
-  --code-fond: #17171c;
-  --code-texte: #e8e8ee;
-  --diff-plus: rgba(22, 163, 74, 0.14);
-  --diff-moins: rgba(220, 38, 38, 0.12);
-  --ombre: 0 1px 2px rgba(16, 16, 24, 0.05), 0 1px 1px rgba(16, 16, 24, 0.03);
-  --ombre-haute: 0 12px 32px rgba(16, 16, 24, 0.14), 0 2px 6px rgba(16, 16, 24, 0.06);
-  --rayon: 10px;
-  --rayon-petit: 7px;
-  --police: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Inter", "Helvetica Neue", sans-serif;
-  --mono: "Cascadia Code", "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  color-scheme: light;
+  --plein: #f5f5f7;
+  --sur-plein: #1d1d1f;
+  --vert: #30d158;
+  --vert-texte: #7ee89a;
+  --vert-doux: rgba(48, 209, 88, 0.16);
+  --rouge: #ff375f;
+  --rouge-texte: #ffb3bf;
+  --rouge-doux: rgba(255, 55, 95, 0.2);
+  --orange: #ff9f0a;
+  --orange-texte: #ffcf8a;
+  --orange-doux: rgba(255, 159, 10, 0.12);
+  --orange-halo: inset 0 0 0 1px rgba(255, 159, 10, 0.5), 0 0 40px rgba(255, 159, 10, 0.15);
+  --code-fond: #0b0b10;
+  --code-texte: #e4e4e7;
+  --diff-plus: rgba(48, 209, 88, 0.14);
+  --diff-plus-texte: #a8f0bb;
+  --diff-moins: rgba(255, 55, 95, 0.14);
+  --diff-moins-texte: #ffb3bf;
+  --degrade-ia: linear-gradient(135deg, #d97757, #ff9f0a);
+  --degrade-marque: linear-gradient(135deg, #4560f2, #bf5af2);
+  --ombre: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ombre-haute: 0 30px 80px rgba(0, 0, 0, 0.45);
+  --rayon: 14px;
+  --rayon-petit: 10px;
+  --rayon-grand: 22px;
+  --rayon-feuille: 28px;
+  --duree: 180ms;
+  --police: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --fond: #111114;
-    --surface: #18181c;
-    --surface-2: #1f1f24;
-    --surface-3: #2a2a31;
-    --trait: #26262d;
-    --trait-fort: #34343d;
-    --texte: #ececf1;
-    --texte-doux: #9a9aa6;
-    --accent: #5b7cf5;
-    --accent-doux: rgba(91, 124, 245, 0.16);
-    --plein: #ececf1;
-    --sur-plein: #111114;
-    --vert: #22c55e;
-    --vert-doux: rgba(34, 197, 94, 0.15);
-    --rouge: #f05252;
-    --rouge-doux: rgba(240, 82, 82, 0.15);
-    --orange: #f59e0b;
-    --orange-doux: rgba(245, 158, 11, 0.15);
-    --code-fond: #0c0c0f;
-    --code-texte: #e8e8ee;
-    --ombre: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --ombre-haute: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
-    color-scheme: dark;
-  }
+/* Thème clair, pour plus tard : mêmes noms, autres valeurs. */
+:root[data-theme="clair"] {
+  --fond: #f2f2f7; --halo-bleu: rgba(69, 96, 242, 0.18); --halo-violet: rgba(191, 90, 242, 0.12);
+  --verre: rgba(255, 255, 255, 0.72); --verre-fort: rgba(255, 255, 255, 0.9); --lisere: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --surface: rgba(0, 0, 0, 0.04); --surface-2: rgba(0, 0, 0, 0.07); --surface-3: rgba(0, 0, 0, 0.12); --surface-pleine: #ffffff;
+  --creux: rgba(0, 0, 0, 0.05); --trait: rgba(0, 0, 0, 0.08); --trait-fort: rgba(0, 0, 0, 0.14);
+  --texte: #1d1d1f; --texte-2: #27272a; --texte-doux: #5c5c66; --accent-texte: #3047c9; --plein: #1d1d1f; --sur-plein: #ffffff;
+  --vert-texte: #1a7f37; --rouge-texte: #c4153a; --orange-texte: #9a5b00; --diff-plus-texte: #1a7f37; --diff-moins-texte: #c4153a;
+  --ombre-haute: 0 24px 60px rgba(0, 0, 0, 0.14);
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -72,74 +78,93 @@
 html, body { height: 100%; margin: 0; }
 
 body {
-  background: var(--fond);
+  background:
+    radial-gradient(900px 600px at 10% 0%, var(--halo-bleu), transparent 60%),
+    radial-gradient(800px 600px at 100% 40%, var(--halo-violet), transparent 60%),
+    var(--fond);
+  background-attachment: fixed;
   color: var(--texte);
-  font: 14.5px/1.55 var(--police);
+  font: 14px/1.5 var(--police);
   -webkit-font-smoothing: antialiased;
 }
 
 [hidden] { display: none !important; }
 
-h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+h1 { font-weight: 800; letter-spacing: -0.03em; }
 
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent-texte); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 button, select, input, textarea { font: inherit; color: inherit; }
 
+/* Boutons : des pilules. Le bouton principal est bleu, le danger rouge, le neutre en verre clair. */
 button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: 1px solid var(--trait-fort);
-  background: var(--surface);
-  border-radius: var(--rayon-petit);
-  padding: 6px 12px;
+  border: 0;
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 7px 15px;
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--ombre);
-  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
+  transition: background var(--duree), color var(--duree), box-shadow var(--duree), filter var(--duree);
 }
-button:hover:not(:disabled) { background: var(--surface-2); }
+button:hover:not(:disabled) { background: var(--surface-3); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
-button.principal { background: var(--accent); border-color: var(--accent); color: var(--sur-accent); font-weight: 600; }
-button.principal:hover:not(:disabled) { background: var(--accent); filter: brightness(1.08); }
-button.danger { background: var(--rouge); border-color: var(--rouge); color: #fff; font-weight: 600; }
-button.danger:hover:not(:disabled) { background: var(--rouge); filter: brightness(1.08); }
+button.principal { background: var(--accent); color: var(--sur-accent); font-weight: 700; }
+button.principal:hover:not(:disabled) { background: var(--accent); filter: brightness(1.12); }
+button.danger { background: var(--rouge); color: #fff; font-weight: 700; }
+button.danger:hover:not(:disabled) { background: var(--rouge); filter: brightness(1.1); }
+/* Autoriser, dans une demande d'accord : blanc sur verre, comme sur macOS. */
+button.clair { background: var(--plein); color: var(--sur-plein); font-weight: 700; }
+button.clair:hover:not(:disabled) { background: var(--plein); filter: brightness(0.92); }
+button.refus { background: var(--rouge-doux); color: var(--rouge-texte); }
+button.refus:hover:not(:disabled) { background: rgba(255, 55, 95, 0.32); }
 
 select, input[type="text"], input[type="search"], input[type="password"], input[type="url"], input[type="number"], textarea {
-  border: 1px solid var(--trait-fort);
+  border: 0;
   background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--trait-fort);
   border-radius: var(--rayon-petit);
-  padding: 6px 10px;
+  padding: 7px 11px;
   min-width: 0;
   font-size: 13.5px;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition: box-shadow var(--duree), background var(--duree);
 }
 select { cursor: pointer; padding-right: 8px; }
-input::placeholder, textarea::placeholder { color: var(--texte-doux); opacity: 0.8; }
+option, optgroup { background: var(--surface-pleine); color: var(--texte); }
+input::placeholder, textarea::placeholder { color: var(--texte-doux); opacity: 1; }
 select:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-doux);
+  box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-doux);
 }
-button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent-texte); outline-offset: 2px; }
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--accent); }
 
 pre, code { font-family: var(--mono); font-size: 12.5px; }
 
 pre.code {
   margin: 0;
   padding: 12px 14px;
-  background: var(--code-fond);
+  background: var(--creux);
   color: var(--code-texte);
   border-radius: var(--rayon-petit);
+  box-shadow: inset 0 0 0 1px var(--trait);
   overflow: auto;
   max-height: 340px;
   white-space: pre-wrap;
   word-break: break-word;
 }
+
+/* Icônes au trait (icones.js) : elles prennent la couleur du texte. */
+svg.icone { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Une surface en verre : réservée aux grands panneaux (le flou coûte cher). */
+.verre { background: var(--verre); backdrop-filter: var(--flou); box-shadow: var(--lisere); }
 
 .bandeau {
   position: fixed;
@@ -150,46 +175,45 @@ pre.code {
   padding: 8px 16px;
   border-radius: 999px;
   background: var(--orange);
-  color: #fff;
+  color: var(--sur-plein);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: var(--ombre-haute);
 }
 
 .notifications { position: fixed; right: 18px; bottom: 18px; z-index: 50; display: grid; gap: 8px; max-width: min(420px, calc(100% - 36px)); }
 .notification {
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--trait);
-  box-shadow: var(--ombre-haute);
+  padding: 11px 15px;
+  border-radius: 16px;
+  background: var(--verre-fort);
+  backdrop-filter: var(--flou);
+  box-shadow: var(--lisere), var(--ombre-haute);
   font-size: 13.5px;
-  animation: entree 0.2s ease-out;
+  animation: entree var(--duree) ease-out;
 }
-.notification.cliquable { display: block; width: 100%; text-align: left; cursor: pointer; font-weight: 400; border-left: 4px solid var(--accent); }
-.notification.cliquable:hover { background: var(--surface-2); }
-.notification.echec { border-color: color-mix(in srgb, var(--rouge) 45%, var(--trait)); border-left: 4px solid var(--rouge); }
+.notification.cliquable { display: block; width: 100%; text-align: left; cursor: pointer; font-weight: 500; box-shadow: inset 3px 0 0 var(--accent), var(--lisere), var(--ombre-haute); }
+.notification.cliquable:hover { background: var(--surface-pleine); }
+.notification.echec { box-shadow: inset 3px 0 0 var(--rouge), inset 0 0 0 1px rgba(255, 55, 95, 0.4), var(--ombre-haute); }
 @keyframes entree { from { opacity: 0; transform: translateY(8px); } }
 
-.porte {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  background: var(--fond);
-  padding: 16px;
-}
+/* La porte : le jeton d'accès, sur une feuille en verre centrée. */
+.porte { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; }
 .porte form {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
   display: grid;
   gap: 14px;
-  padding: 28px;
-  background: var(--surface);
-  border: 1px solid var(--trait);
-  border-radius: 16px;
-  box-shadow: var(--ombre-haute);
+  padding: 30px;
+  background: var(--verre);
+  backdrop-filter: var(--flou);
+  box-shadow: var(--lisere), var(--ombre-haute);
+  border-radius: var(--rayon-feuille);
 }
-.porte h2 { font-size: 19px; }
+.porte h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
 .porte p { margin: 0; color: var(--texte-doux); }
-.porte .erreur { color: var(--rouge); background: var(--rouge-doux); padding: 8px 12px; border-radius: var(--rayon-petit); }
+.porte .erreur { color: var(--rouge-texte); background: var(--rouge-doux); padding: 8px 12px; border-radius: var(--rayon-petit); }
+.porte input { padding: 10px 13px; }
+.porte button { justify-self: start; padding: 9px 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+}
