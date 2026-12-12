@@ -27,5 +27,8 @@ jobs:
       # Chemin donné explicitement : tests/tout.sh remplace HOME, le cache de Playwright n'y serait pas trouvé.
       - run: |
           npx -y playwright@1.66.0 install --with-deps chromium-headless-shell
+          # Ubuntu 24.04 interdit les espaces de noms aux comptes ordinaires : le bac à sable de Chromium ne démarre
+          # pas. On le permet sur la machine d'essai plutôt que de lancer Chromium sans bac à sable.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           echo "DEVWORKSHOP_CHROMIUM=$(ls -d ~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell | tail -1)" >> "$GITHUB_ENV"
       - run: bash tests/tout.sh
